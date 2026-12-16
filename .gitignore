@@ -1,0 +1,18 @@
+# build output
+build/
+Debug/
+Release/
+*.obj
+*.ilk
+*.pdb
+*.exe
+!bin/*.dll
+.vs/
+*.user
+# downloaded SDK packages (only the needed .lib/.dll are kept in lib/ and bin/)
+third_party/
+# runtime files written by the game
+screenshots/
+data/highscores.dat
+data/progress.dat
+autoshot*.bmp
