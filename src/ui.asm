@@ -17,6 +17,8 @@ INCLUDE nightvault.inc
 PUBLIC UI_Title, UI_Menu, UI_LevelSelect, UI_Brief, UI_Pause, UI_Busted
 PUBLIC UI_Complete, UI_NameEntry, UI_Scores, UI_Help, UI_DrawHUD, UI_DrawPanel
 
+EXTERN timeBonus:DWORD, stealthPct:DWORD     ; defined PUBLIC in game.asm
+
 MENU_W      EQU 16                      ; bytes per row of the menu string table
 MENU_COUNT  EQU 7
 NAME_ROW    EQU 16                      ; bytes per row of the level name table
@@ -687,14 +689,16 @@ diffLoop:
     INVOKE FillRect, eax, ecx, 112, 12, 60FF4D5Eh
     mov  eax, cardX
     add  eax, 50
-    add  ecx, 3
+    mov  ecx, cardY                         ; ECX was changed by FillRect
+    add  ecx, 157
     mText eax, ecx, 1, COL_WHITE, "LOCKED"
     jmp  nextCard
 open:
     INVOKE FillRect, eax, ecx, 112, 12, 503DDC84h
     mov  eax, cardX
     add  eax, 41
-    add  ecx, 3
+    mov  ecx, cardY                         ; ECX was changed by FillRect
+    add  ecx, 157
     mText eax, ecx, 1, COL_WHITE, "AVAILABLE"
 nextCard:
     inc  ebx
@@ -1116,6 +1120,8 @@ lblDiamond  BYTE "DIAMOND",0
 lblAlarms   BYTE "ALARMS TRIGGERED",0
 lblSpotted  BYTE "TIMES SPOTTED",0
 lblTime     BYTE "TIME",0
+lblBonus    BYTE "TIME BONUS",0
+lblStealth  BYTE "STEALTH MULTIPLIER  %",0
 rank3       BYTE "GHOST - A PERFECT HEIST",0
 rank2       BYTE "PROFESSIONAL",0
 rank1       BYTE "LOUD, BUT RICH",0
@@ -1172,7 +1178,9 @@ nextStar:
     mov  ecx, 454
     sub  ecx, eax
     INVOKE DrawText, ADDR timeBuf, ecx, 226, 1, COL_WHITE
-    INVOKE FillRect, 180, 242, 280, 1, COL_LINE
+    INVOKE StatLine, ADDR lblBonus, timeBonus, 242, COL_GREEN
+    INVOKE StatLine, ADDR lblStealth, stealthPct, 258, COL_CYAN
+    INVOKE FillRect, 180, 272, 280, 1, COL_LINE
 
     ; ---- score counts up: shown = score * t / 60 ----
     mov  eax, stateTimer
@@ -1186,15 +1194,15 @@ nextStar:
     mov  ecx, 60
     div  ecx
     mov  shown, eax
-    mText 186, 256, 2, COL_WHITE, "SCORE"
-    INVOKE DrawNumR, shown, 454, 256, 2 OR TXT_SHADOW, COL_CYAN
+    mText 186, 280, 2, COL_WHITE, "SCORE"
+    INVOKE DrawNumR, shown, 454, 280, 2 OR TXT_SHADOW, COL_CYAN
 
     cmp  stateTimer, 60
     jb   done
     call Blink
     test eax, eax
     jz   @F
-    mTextC 300, 1, COL_WHITE, "ENTER - CONTINUE"
+    mTextC 308, 1, COL_WHITE, "ENTER - CONTINUE"
 @@: call ConfirmHit
     test eax, eax
     jz   done
@@ -1348,7 +1356,7 @@ starsCol:
     push ebx
     xor  ebx, ebx
 sL: mov  eax, ebx
-    imul eax, 14
+    shl  eax, 4                             ; 16 px per star
     add  eax, 346
     mov  ecx, rowY
     sub  ecx, 4

@@ -270,6 +270,9 @@ ProgressSum PROC value:DWORD
     stc                                     ; carry = 1
     rcl  eax, 3                             ; rotate through the carry flag
     xor  eax, 5A5AA5A5h
+    clc                                     ; carry = 0
+    rcr  eax, 7                             ; and back the other way (RCR)
+    xor  eax, value
     ret
 ProgressSum ENDP
 

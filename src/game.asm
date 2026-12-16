@@ -12,6 +12,7 @@
 INCLUDE nightvault.inc
 
 PUBLIC Game_Run, Game_StartLevel, Game_SetState, Game_FinishLevel, Game_DrawScene
+PUBLIC timeBonus, stealthPct                ; used by ui.asm through EXTERN
 
 .data
 gameState   DWORD ST_TITLE
@@ -24,6 +25,7 @@ finalScore  DWORD 0
 finalStars  DWORD 0
 scoreBase   DWORD 0
 timeBonus   DWORD 0
+stealthPct  DWORD 100                   ; stealth multiplier in percent
 stealthMul  REAL4 1.0
 mulPerfect  REAL4 1.5
 mulQuiet    REAL4 1.2
@@ -127,14 +129,17 @@ Game_FinishLevel PROC
 
     ; stealth multiplier and stars
     mov  finalStars, 1
+    mov  stealthPct, 100
     fld  mulNone
     cmp  alarmCount, 0
     jne  rated
     inc  finalStars                         ; star 2: no alarm
+    mov  stealthPct, 120
     fstp st(0)
     fld  mulQuiet
     cmp  timesSpotted, 0
     jne  rated
+    mov  stealthPct, 150
     fstp st(0)
     fld  mulPerfect                         ; never spotted at all
     mov  eax, parSeconds

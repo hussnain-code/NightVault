@@ -196,6 +196,7 @@ KeyHeld PROC sc:DWORD
     ret
 KeyHeld ENDP
 
+; KeyHit sc -> EAX = 1 if the key went down this frame (changes only EAX)
 KeyHit PROC sc:DWORD
     mov  eax, sc
     movzx eax, keyPressed[eax]
