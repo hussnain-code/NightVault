@@ -62,6 +62,7 @@ SC_TAB      EQU 43
 SC_SPACE    EQU 44
 SC_F1       EQU 58
 SC_F3       EQU 60
+SC_F9       EQU 66
 SC_F12      EQU 69
 SC_RIGHT    EQU 79
 SC_LEFT     EQU 80

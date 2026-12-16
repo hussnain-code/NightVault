@@ -16,3 +16,6 @@ screenshots/
 data/highscores.dat
 data/progress.dat
 autoshot*.bmp
+trace.log
+crash.log
+build.log

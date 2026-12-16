@@ -239,6 +239,7 @@ GUARD STRUCT
     pathPos     DWORD ?
     repath      DWORD ?         ; frames until the chase path is recomputed
     anim        DWORD ?
+    snapTile    DWORD ?         ; tile+1 to centre on before following, 0 = none
     path        WORD MAX_PATH DUP(?)   ; tile indices produced by BFS
 GUARD ENDS
 
@@ -331,6 +332,7 @@ Level_IsOpaquePx    PROTO :SDWORD, :SDWORD
 Level_Validate      PROTO
 Level_Draw          PROTO
 Level_LaserRot      PROTO :SDWORD, :SDWORD
+Level_CountLoot     PROTO
 ; ---- procgen.asm -------------------------------------------------------------
 Procgen_Generate    PROTO :DWORD
 ; ---- world.asm ---------------------------------------------------------------
@@ -343,6 +345,8 @@ World_Toast         PROTO :PTR BYTE, :DWORD
 World_Particles     PROTO :SDWORD, :SDWORD, :DWORD, :DWORD
 World_AddRing       PROTO :SDWORD, :SDWORD, :DWORD, :DWORD
 World_TriggerAlarm  PROTO :DWORD
+World_ThrowCan      PROTO :SDWORD, :SDWORD, :SDWORD, :SDWORD
+World_OpenVault     PROTO
 ; ---- light.asm ---------------------------------------------------------------
 Light_Init          PROTO
 Light_Draw          PROTO
@@ -382,11 +386,13 @@ Audio_Shutdown      PROTO
 Audio_Play          PROTO :DWORD
 Audio_Alarm         PROTO :DWORD
 Audio_Music         PROTO :DWORD
+Audio_ToggleMute    PROTO
 ; ---- game.asm ----------------------------------------------------------------
 Game_Run            PROTO
 Game_StartLevel     PROTO :DWORD
 Game_SetState       PROTO :DWORD
 Game_FinishLevel    PROTO
+Game_DrawScene      PROTO
 ; ---- ui.asm ------------------------------------------------------------------
 UI_Title            PROTO
 UI_Menu             PROTO

@@ -14,7 +14,7 @@ INCLUDE nightvault.inc
 
 PUBLIC Level_Load, Level_LoadFile, Level_Clear, Level_TileAt, Level_SetTile
 PUBLIC Level_IsSolid, Level_IsOpaque, Level_IsSolidPx, Level_IsOpaquePx
-PUBLIC Level_Validate, Level_Draw, Level_LaserRot
+PUBLIC Level_Validate, Level_Draw, Level_LaserRot, Level_CountLoot
 
 FILE_BUF_SIZE   EQU 16384
 NAME_MAX        EQU 31
@@ -167,7 +167,7 @@ opened:
 
     call ParseMap
     call ParseMeta
-    call CountLoot
+    call Level_CountLoot
 
     INVOKE Level_Validate
     cmp  eax, 3                             ; bit0 = diamond, bit1 = exit
@@ -469,8 +469,8 @@ finished:
     ret
 ParseMeta ENDP
 
-; CountLoot : total value of all loot in the level (for the results screen)
-CountLoot PROC USES esi
+; Level_CountLoot : total value of all loot in the level (for the results screen)
+Level_CountLoot PROC USES esi
     xor  edx, edx
     xor  esi, esi
 cl1:
@@ -486,7 +486,7 @@ cl1:
     jl   cl1
     mov  lootInLevel, edx
     ret
-CountLoot ENDP
+Level_CountLoot ENDP
 
 ;------------------------------------------------------------------------------
 ; Tile queries.  Anything outside the map counts as wall.
