@@ -12,10 +12,12 @@ Release/
 # downloaded SDK packages (only the needed .lib/.dll are kept in lib/ and bin/)
 third_party/
 # runtime files written by the game
-screenshots/
+/screenshots/
+/bin/screenshots/
 data/highscores.dat
 data/progress.dat
 autoshot*.bmp
 trace.log
 crash.log
 build.log
+__pycache__/
