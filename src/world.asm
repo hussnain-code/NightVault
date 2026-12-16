@@ -616,10 +616,10 @@ noToast:
     mov  ecx, 32
     sub  ecx, eax
     mov  eax, ecx
-@@: shl  eax, 2                             ; 0..64
-    add  eax, 20
+@@: shl  eax, 1                             ; 0..32
+    add  eax, 6
     shl  eax, 24
-    or   eax, 00FF1020h
+    or   eax, 00E01028h
     INVOKE FillRect, 0, HUD_H, SCREEN_W, MAP_PX_H, eax
 done:
     ret
