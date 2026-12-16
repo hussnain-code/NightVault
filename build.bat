@@ -22,7 +22,7 @@ if errorlevel 1 (
         exit /b 1
     )
     for /f "usebackq delims=" %%i in (`!VSWHERE! -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set VSDIR=%%i
-    call "!VSDIR!\VC\Auxiliary\Build\vcvars32.bat" >nul
+    call "!VSDIR!\VC\Auxiliary\Build\vcvars32.bat" >nul 2>nul
 )
 
 if not exist build\obj mkdir build\obj
