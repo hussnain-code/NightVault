@@ -112,8 +112,6 @@ sTitle      BYTE "NIGHT VAULT - Launcher",0
 sBrand      BYTE " NIGHT VAULT ",0
 sCrumb      BYTE 0AFh," ",0
 sVersion    BYTE " v1.0 ",0
-sCredit     BYTE " COAL LAB  ",0FAh,"  BAHRIA UNIVERSITY ISLAMABAD  ",0FAh,"  CEL324 ",0
-sTag        BYTE "32-BIT x86 MASM",0
 sSub        BYTE "a stealth heist written in 32-bit x86 assembly",0
 sPgMenu     BYTE "LAUNCHER",0
 sPgBoot     BYTE "BOOT",0
@@ -330,7 +328,7 @@ DigitCount ENDP
 
 ;------------------------------------------------------------------------------
 ; DrawFrame pTitle : clear, then draw the double-line frame with the page
-;   title in the top border and the credits in the bottom border
+;   title in the top border
 ;------------------------------------------------------------------------------
 DrawFrame PROC USES ebx pTitle:PTR BYTE
     call ClearScreen
@@ -368,19 +366,6 @@ sides:
     INVOKE PutStr, BOX_W - 9, 0, ADDR sVersion, gray
     INVOKE PutCh, BOX_W - 3, 0, 0C6h, FRAME_CLR
 
-    ; credits centred in the bottom border
-    INVOKE Str_length, ADDR sCredit
-    mov  ebx, BOX_W
-    sub  ebx, eax
-    shr  ebx, 1
-    lea  eax, [ebx - 1]
-    INVOKE PutCh, eax, BOX_H - 1, 0B5h, FRAME_CLR
-    INVOKE PutStr, ebx, BOX_H - 1, ADDR sCredit, gray
-    INVOKE Str_length, ADDR sCredit
-    add  eax, ebx
-    INVOKE PutCh, eax, BOX_H - 1, 0C6h, FRAME_CLR
-
-    INVOKE PutStr, BOX_W - 17, BAR_ROW, ADDR sTag, FRAME_CLR
     ret
 DrawFrame ENDP
 

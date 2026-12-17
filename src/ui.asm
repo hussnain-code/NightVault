@@ -478,9 +478,7 @@ UI_Title PROC
     test eax, eax
     jz   @F
     mTextC 205, 2 OR TXT_SHADOW, COL_WHITE, "PRESS ENTER"
-@@: INVOKE FillRect, 0, 334, SCREEN_W, 26, 0C0000000h
-    mTextC 340, 1, COL_MUTED, "COAL SEMESTER PROJECT  -  MASM + IRVINE32 + SDL2"
-    INVOKE FadeIn
+@@: INVOKE FadeIn
 
     call ConfirmHit
     test eax, eax
