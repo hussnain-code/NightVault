@@ -16,8 +16,8 @@ STUDENT = {
     "github_user": "hussnain-code",
     "linkedin": "______________________________ (added after posting)",
     "group": "________",
-    "class": "BSCS 4 ____",
-    "instructor": "______________________________",
+    "class": "BSCS 4B",
+    "instructor": "Zarqa Abid",
 }
 # ---------------------------------------------------------------------------
 
