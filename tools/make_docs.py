@@ -10,8 +10,8 @@ import html, os, re, subprocess, sys, datetime
 # ---------------------------------------------------------------------------
 # EDIT THESE
 STUDENT = {
-    "name": "[YOUR NAME]",
-    "reg": "[REGISTRATION NUMBER]",
+    "name": "Muhammad Hussnain Arshad",
+    "reg": "01-134251-057",
     "github_user": "YOUR-GITHUB-USERNAME",
     "linkedin": "[LINKEDIN POST LINK]",
     "group": "[GROUP NUMBER]",
