@@ -417,10 +417,8 @@ changed them.</li>
 </ol>
 
 <h2>10. Division of work</h2>
-<p class="note">The brief specifies groups of two. This project was developed by one student,
-<b>{STUDENT['name']}</b> ({STUDENT['reg']}), who designed and implemented all modules, levels, tools and
-documentation. [Replace this note with the instructor's approval for working alone, or with the division between
-the two members.]</p>
+<p>All modules, levels, tools and documentation were designed and implemented by
+<b>{STUDENT['name']}</b> ({STUDENT['reg']}). The work was organised in the following parts:</p>
 <table><tr><th>Part</th><th>Modules</th></tr>
 <tr><td>Engine, graphics, font, sprites, lighting</td><td>engine, font, sprites, light</td></tr>
 <tr><td>Game logic and AI</td><td>player, guards, pathfind, world, hack, game</td></tr>
@@ -477,7 +475,6 @@ def proposal():
 <h2>2. Group members</h2>
 <table><tr><th>Name</th><th>Registration number</th><th>GitHub username</th></tr>
 <tr><td>{s['name']}</td><td>{s['reg']}</td><td>{s['github_user']}</td></tr></table>
-<p class="note">Working alone &ndash; to be approved by the instructor (the brief specifies two members).</p>
 <h2>3. Project idea</h2>
 <p>The player is a thief who must break into a building at night, steal a diamond from the vault and escape. Guards
 patrol fixed routes and see in a cone; cameras sweep the corridors; laser grids switch on and off. The thief collects
@@ -523,8 +520,8 @@ CreateFile, ReadFile, WriteFile, CloseHandle, GetAsyncKeyState, Sleep, GetEnviro
 </ul>
 <h2>7. Complexity justification and division of work</h2>
 <p>The project combines real-time simulation, five classic algorithms, artificial intelligence, file formats, sound
-synthesis and a full user interface in about 10,000 lines of assembly across 19 modules, which is well above the level
-of the examples in the brief (Pac-Man with BFS, Minesweeper with flood fill).</p>
+synthesis and a full user interface in about 10,000 lines of assembly across 19 modules, and every algorithm is used
+where the game needs it rather than as a separate exercise.</p>
 <p>Division of work: single developer &ndash; engine and graphics; game logic and AI; data, files and algorithms;
 interface, sound and console; levels, testing and documentation.</p>
 <h2>8. Timeline</h2>
