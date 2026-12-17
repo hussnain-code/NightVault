@@ -40,6 +40,3 @@ What surprised me most: once you write BFS with nothing but registers and a WORD
 #Assembly #x86 #MASM #GameDev #ComputerArchitecture #BahriaUniversity #LowLevelProgramming #COAL
 
 ---
-
-After posting: put the post link into `tools/make_docs.py` (`STUDENT["linkedin"]`) and run
-`python tools/make_docs.py` and `python tools/make_zip.py` again.

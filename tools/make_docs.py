@@ -14,8 +14,8 @@ STUDENT = {
     "name": "Muhammad Hussnain Arshad",
     "reg": "01-134251-057",
     "github_user": "hussnain-code",
-    "linkedin": "______________________________ (added after posting)",
-    "group": "________",
+    "linkedin": "",      # optional: post link, shown only when filled in
+    "group": "",         # optional: group number, shown only when filled in
     "class": "BSCS 4B",
     "instructor": "Zarqa Abid",
 }
@@ -147,7 +147,7 @@ def title_page(doc_title):
 <tr><th>Student</th><td>{s['name']}</td></tr>
 <tr><th>Registration number</th><td>{s['reg']}</td></tr>
 <tr><th>GitHub username</th><td>{s['github_user']}</td></tr>
-<tr><th>Class / Group</th><td>{s['class']} &middot; Group {s['group']}</td></tr>
+<tr><th>Class</th><td>{s['class']}{(' &middot; Group ' + s['group']) if s['group'] else ''}</td></tr>
 <tr><th>Lab instructor</th><td>{s['instructor']}</td></tr>
 <tr><th>Repository</th><td>{REPO}</td></tr>
 </table>
@@ -222,7 +222,7 @@ def documentation():
 <li>Design: modules, procedures and algorithms</li><li>Flow diagram of the program</li>
 <li>Data structures and registers</li><li>Source code with comments (key procedures; full listing in the appendix)</li>
 <li>Screenshots of every feature</li><li>Testing and results</li><li>Division of work</li>
-<li>Limitations and future work</li><li>GitHub link, LinkedIn post link and references</li>
+<li>Limitations and future work</li><li>GitHub link and references</li>
 </ol>
 <p>Appendix A: coverage of the mandatory requirements. Appendix B: complete source listing (separate PDF,
 <i>NightVault_Source_Listing.pdf</i>).</p>
@@ -439,7 +439,7 @@ support, and settings stored in a file.</li>
 <h2>12. Links and references</h2>
 <ul>
 <li>GitHub repository: <b>{REPO}</b></li>
-<li>LinkedIn post: <b>{STUDENT['linkedin']}</b></li>
+{('<li>LinkedIn post: <b>' + STUDENT['linkedin'] + '</b></li>') if STUDENT['linkedin'] else ''}
 </ul>
 <ol class="small">
 <li>K. R. Irvine, <i>Assembly Language for x86 Processors</i>, 8th ed., Pearson &ndash; Irvine32 library and MASM reference.</li>
@@ -472,7 +472,7 @@ def proposal():
     body += f"""
 <h2>1. Project title</h2>
 <p><b>NIGHT VAULT</b> &ndash; a top-down stealth heist game in 32-bit x86 assembly (MASM + Irvine32, SDL2 for the window).</p>
-<h2>2. Group members</h2>
+<h2>2. Project member</h2>
 <table><tr><th>Name</th><th>Registration number</th><th>GitHub username</th></tr>
 <tr><td>{s['name']}</td><td>{s['reg']}</td><td>{s['github_user']}</td></tr></table>
 <h2>3. Project idea</h2>
@@ -569,7 +569,8 @@ def main():
     with open(os.path.join(ROOT, "links.txt"), "w", encoding="utf-8") as f:
         f.write(f"NIGHT VAULT - COAL Lab Project ({STUDENT['name']}, {STUDENT['reg']})\n")
         f.write(f"GitHub repository : {REPO}\n")
-        f.write(f"LinkedIn post     : {STUDENT['linkedin']}\n")
+        if STUDENT["linkedin"]:
+            f.write(f"LinkedIn post     : {STUDENT['linkedin']}\n")
     print("wrote links.txt")
 
 

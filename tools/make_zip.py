@@ -4,7 +4,7 @@
       - .asm / .inc files and the Visual Studio project
       - documentation PDF (+ proposal and source listing)
       - screenshots
-      - links.txt (GitHub repository and LinkedIn post)
+      - links.txt (GitHub repository)
 
 usage:  python tools/make_zip.py [group-number]
 The zip is written next to the project folder (outside the git repository).
@@ -15,15 +15,15 @@ import os, sys, zipfile
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 ENROLLMENT = "01-134251-057"
 
-group = sys.argv[1] if len(sys.argv) > 1 else "XX"
-name = f"Group{group}_{ENROLLMENT}_COALProject.zip"
+group = sys.argv[1] if len(sys.argv) > 1 else ""
+name = (f"Group{group}_" if group else "") + f"{ENROLLMENT}_COALProject.zip"
 out = os.path.join(os.path.dirname(ROOT), name)
 
 FILES = ["README.md", "links.txt", "build.bat", "NightVault.sln", "NightVault.vcxproj",
          "bin/NightVault.exe", "bin/SDL2.dll", "bin/SDL2_mixer.dll"]
 FOLDERS = {"src": (".asm",), "include": (".inc",), "levels": (".txt",),
            "lib": (".lib", ".txt"), "tools": (".py", ".sh"),
-           "docs": (".pdf", ".md"), "docs/screenshots": (".png",)}
+           "docs": (".pdf",), "docs/screenshots": (".png",)}
 
 missing = [f for f in FILES + ["docs/NightVault_Documentation.pdf"]
            if not os.path.exists(os.path.join(ROOT, f))]
