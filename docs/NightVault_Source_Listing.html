@@ -9286,9 +9286,14 @@ END
 ; Repo : https://github.com/YOUR-GITHUB-USERNAME/NightVault
 ;
 ; Pure Irvine32 / Win32 console code:
-;   * boot animation (Delay), block-letter logo
-;   * menu driven by ReadConsoleInput (arrow keys, ENTER, number keys)
-;   * hall of fame printed as a table
+;   * every page sits in an 84 x 28 double-line frame that is centred in the
+;     console window (GetConsoleScreenBufferInfo) and redrawn on resize
+;   * boot screen with a progress bar and subsystem check list (Delay)
+;   * block-letter logo with a drop shadow, a status panel, and a night
+;     skyline generated with Irvine&#x27;s RandomRange
+;   * menu driven by ReadConsoleInput (arrow keys, ENTER, number keys);
+;     moving the selection only redraws the menu rows (no flicker)
+;   * hall of fame table with medal colours and right-aligned scores
 ;   * LEVEL INSPECTOR: loads a level file, prints the map in colour with
 ;     SetConsoleCursorPosition and checks it with Level_Validate (DFS)
 ;   * ReadKey polling loop for &quot;press any key&quot;
@@ -9297,12 +9302,34 @@ INCLUDE nightvault.inc
 
 PUBLIC Launcher_Run
 
+BOX_W       EQU 84                  ; layout frame, in console cells
+BOX_H       EQU 28
+SEP_ROW     EQU 25                  ; thin line above the status bar
+BAR_ROW     EQU 26                  ; status bar
+LOGO_COL    EQU 12
+MENU_ROW    EQU 10
+DESC_ROW    EQU 20
+SKY_ROW     EQU 21
+SKY_W       EQU BOX_W - 2
+SKY_H       EQU 4
+
 OPT_COUNT   EQU 5
-OPT_W       EQU 32
+OPT_W       EQU 32                  ; widths of the 2-D string arrays
+DESC_W      EQU 64
+BOOT_W      EQU 24
+KEY_W       EQU 20
+FLOW_W      EQU 16
+LABEL_W     EQU 12
+
 VK_UP_K     EQU 26h
 VK_DOWN_K   EQU 28h
 VK_RETURN_K EQU 0Dh
 VK_ESCAPE_K EQU 1Bh
+
+FRAME_CLR   EQU blue
+CAP_CLR     EQU black + (lightGray * 16)    ; key caps
+SEL_CLR     EQU black + (lightCyan * 16)    ; selected menu bar
+HEAD_CLR    EQU black + (cyan * 16)         ; table header
 
 SetConsoleOutputCP PROTO :DWORD
 
@@ -9318,9 +9345,15 @@ hCon        DWORD 0
 cpos        COORD &lt;0, 0&gt;
 inRec       INPUT_RECORD &lt;&gt;
 nRead       DWORD 0
+conMode     DWORD 0
+csbi        CONSOLE_SCREEN_BUFFER_INFO &lt;&gt;
+originX     DWORD 0                         ; top-left cell of the frame
+originY     DWORD 0
 sel         DWORD 0
 booted      DWORD 0
 cursorInfo  CONSOLE_CURSOR_INFO &lt;1, 0&gt;
+numBuf      BYTE &quot;00&quot;,0
+capBuf      BYTE &quot; 1 &quot;,0
 
 banner0     BYTE &quot;X   X XXX  XXX  X   X XXXXX    X   X  XXX  X   X X     XXXXX&quot;,0
 banner1     BYTE &quot;XX  X  X  X     X   X   X      X   X X   X X   X X       X  &quot;,0
@@ -9328,72 +9361,197 @@ banner2     BYTE &quot;X X X  X  X XXX XXXXX   X      X   X XXXXX X   X X       
 banner3     BYTE &quot;X  XX  X  X   X X   X   X       X X  X   X X   X X       X  &quot;,0
 banner4     BYTE &quot;X   X XXX  XXX  X   X   X        X   X   X  XXX  XXXXX   X  &quot;,0
 bannerTab   DWORD banner0, banner1, banner2, banner3, banner4
-bannerCol   DWORD lightCyan, lightCyan, cyan, cyan, blue
+bannerCol   DWORD white, lightCyan, lightCyan, cyan, cyan
 
-options     LABEL BYTE                      ; 2-D string array
-    mRow OPT_W, &quot;1  PLAY NIGHT VAULT&quot;
-    mRow OPT_W, &quot;2  HALL OF FAME&quot;
-    mRow OPT_W, &quot;3  LEVEL INSPECTOR (DFS CHECK)&quot;
-    mRow OPT_W, &quot;4  CONTROLS&quot;
-    mRow OPT_W, &quot;5  EXIT&quot;
+options     LABEL BYTE                      ; 2-D string arrays
+    mRow OPT_W, &quot;PLAY NIGHT VAULT&quot;
+    mRow OPT_W, &quot;HALL OF FAME&quot;
+    mRow OPT_W, &quot;LEVEL INSPECTOR&quot;
+    mRow OPT_W, &quot;CONTROLS&quot;
+    mRow OPT_W, &quot;EXIT&quot;
+optDesc     LABEL BYTE
+    mRow DESC_W, &quot;Open the game window and start a heist.&quot;
+    mRow DESC_W, &quot;The ten best heists, sorted with QuickSort.&quot;
+    mRow DESC_W, &quot;Draw a level map and check it with a depth-first search.&quot;
+    mRow DESC_W, &quot;Keys, the goal of every heist and how scoring works.&quot;
+    mRow DESC_W, &quot;Close NIGHT VAULT.&quot;
+bootNames   LABEL BYTE
+    mRow BOOT_W, &quot;sprite atlas&quot;
+    mRow BOOT_W, &quot;pixel font&quot;
+    mRow BOOT_W, &quot;light map&quot;
+    mRow BOOT_W, &quot;audio synthesiser&quot;
+    mRow BOOT_W, &quot;guard AI and BFS&quot;
+    mRow BOOT_W, &quot;level files&quot;
+panelLabels LABEL BYTE
+    mRow LABEL_W, &quot;LEVELS&quot;
+    mRow LABEL_W, &quot;UNLOCKED&quot;
+    mRow LABEL_W, &quot;BEST SCORE&quot;
+    mRow LABEL_W, &quot;TOP THIEF&quot;
+    mRow LABEL_W, &quot;RENDERER&quot;
+    mRow LABEL_W, &quot;FRAME RATE&quot;
+    mRow LABEL_W, &quot;SOURCE&quot;
 
 sTitle      BYTE &quot;NIGHT VAULT - Launcher&quot;,0
+sBrand      BYTE &quot; NIGHT VAULT &quot;,0
+sCrumb      BYTE 0AFh,&quot; &quot;,0
+sVersion    BYTE &quot; v1.0 &quot;,0
+sCredit     BYTE &quot; COAL LAB  &quot;,0FAh,&quot;  BAHRIA UNIVERSITY ISLAMABAD  &quot;,0FAh,&quot;  CEL324 &quot;,0
+sTag        BYTE &quot;32-BIT x86 MASM&quot;,0
 sSub        BYTE &quot;a stealth heist written in 32-bit x86 assembly&quot;,0
-sBoot       BYTE &quot;booting engine &quot;,0
-sBootItems  BYTE &quot;[ sprites ] [ font ] [ lightmap ] [ audio synth ] [ guard AI ]&quot;,0
-sReady      BYTE &quot;READY&quot;,0
-sHelpLine   BYTE &quot;UP/DOWN + ENTER  or press 1-5&quot;,0
-sCredit     BYTE &quot;COAL Lab Project  |  MASM32 + Irvine32 + SDL2  |  Bahria University&quot;,0
-sAnyKey     BYTE &quot;press any key to return...&quot;,0
-sLaunch     BYTE &quot;Opening the game window &quot;,0
-sNoScores   BYTE &quot;No heists recorded yet. Go steal something!&quot;,0
-sScoreHead  BYTE &quot;RANK  NAME          LEVEL  STARS   SCORE&quot;,0
-sScoreLine  BYTE &quot;----------------------------------------&quot;,0
+sPgMenu     BYTE &quot;LAUNCHER&quot;,0
+sPgBoot     BYTE &quot;BOOT&quot;,0
+sPgHOF      BYTE &quot;HALL OF FAME&quot;,0
+sPgCtl      BYTE &quot;CONTROLS&quot;,0
+sPgInsp     BYTE &quot;LEVEL INSPECTOR&quot;,0
+
+; status bars: pairs of &quot;key&quot;, &quot;label&quot;, ended by an empty string
+sbMenu      BYTE &quot;UP/DOWN&quot;,0,&quot;SELECT&quot;,0,&quot;ENTER&quot;,0,&quot;OPEN&quot;,0,&quot;1-5&quot;,0,&quot;QUICK&quot;,0,&quot;ESC&quot;,0,&quot;EXIT&quot;,0,0
+sbBack      BYTE &quot;ANY KEY&quot;,0,&quot;BACK&quot;,0,0
+sbPick      BYTE &quot;1-4&quot;,0,&quot;INSPECT&quot;,0,&quot;ESC&quot;,0,&quot;BACK TO MENU&quot;,0,0
+sbBoot      BYTE &quot;PLEASE WAIT&quot;,0,&quot;STARTING UP&quot;,0,0
+
+sLoading    BYTE &quot;LOADING ENGINE&quot;,0
+sOK         BYTE &quot;[ OK ]&quot;,0
+sPct        BYTE &quot;%  &quot;,0
+sReady      BYTE &quot;ALL SYSTEMS READY&quot;,0
+sSystem     BYTE &quot; SYSTEM &quot;,0
+sLevelsV    BYTE &quot;4 + RANDOM&quot;,0
+sOf4        BYTE &quot; / 4&quot;,0
+sNone       BYTE &quot;---&quot;,0
+sRenderV    BYTE &quot;SDL2 640x360&quot;,0
+sFpsV       BYTE &quot;60 FPS&quot;,0
+sSourceV    BYTE &quot;19 ASM MODULES&quot;,0
+sLaunch     BYTE &quot;Opening the game window...&quot;,0
+
 sHOF        BYTE &quot;H A L L   O F   F A M E&quot;,0
-sStarOn     BYTE &quot;*&quot;,0
-sStarOff    BYTE &quot;.&quot;,0
-sRnd        BYTE &quot;RND&quot;,0
-sAskLevel   BYTE &quot;Inspect which level? (1-4, ESC = back) &quot;,0
-sLoadFail   BYTE &quot;Could not load the level: &quot;,0
-sValid      BYTE &quot;DFS VALIDATION:&quot;,0
+sHofSub     BYTE &quot;the ten best heists  &quot;,0FAh,&quot;  sorted with QuickSort  &quot;,0FAh,&quot;  ranked by binary search&quot;,0
+sNoScores   BYTE &quot;No heists recorded yet. Go steal something!&quot;,0
+hRank       BYTE &quot;RANK&quot;,0
+hThief      BYTE &quot;THIEF&quot;,0
+hLevel      BYTE &quot;LEVEL&quot;,0
+hStars      BYTE &quot;STARS&quot;,0
+hScore      BYTE &quot;SCORE&quot;,0
+sRnd        BYTE &quot;RANDOM&quot;,0
+medalCol    BYTE yellow, white, brown       ; gold, silver, bronze
+
+sKeyboard   BYTE &quot;KEYBOARD&quot;,0
+sHowWin     BYTE &quot;HOW TO WIN&quot;,0
+keyCaps     LABEL BYTE
+    mRow KEY_W, &quot;WASD / ARROW KEYS&quot;
+    mRow KEY_W, &quot;SHIFT&quot;
+    mRow KEY_W, &quot;E&quot;
+    mRow KEY_W, &quot;Q&quot;
+    mRow KEY_W, &quot;P / ESC&quot;
+    mRow KEY_W, &quot;M&quot;
+    mRow KEY_W, &quot;F3&quot;
+    mRow KEY_W, &quot;F12&quot;
+keyDesc     LABEL BYTE
+    mRow DESC_W, &quot;move the thief&quot;
+    mRow DESC_W, &quot;sneak - your footsteps make no noise&quot;
+    mRow DESC_W, &quot;hide in a locker / hack a terminal&quot;
+    mRow DESC_W, &quot;throw a can to distract a guard&quot;
+    mRow DESC_W, &quot;pause the game&quot;
+    mRow DESC_W, &quot;mute sound and music&quot;
+    mRow DESC_W, &quot;debug overlay - guard BFS paths&quot;
+    mRow DESC_W, &quot;save a screenshot&quot;
+flowSteps   LABEL BYTE
+    mRow FLOW_W, &quot;KEYCARDS&quot;
+    mRow FLOW_W, &quot;HACK TERMINAL&quot;
+    mRow FLOW_W, &quot;OPEN VAULT&quot;
+    mRow FLOW_W, &quot;DIAMOND&quot;
+    mRow FLOW_W, &quot;EXIT&quot;
+rLab0       BYTE &quot;SCORE&quot;,0
+rTxt0       BYTE &quot;(loot + 5000 + time bonus) x stealth multiplier&quot;,0
+rLab1       BYTE &quot;STEALTH&quot;,0
+rTxt1       BYTE &quot;x1.5 never seen    x1.2 seen, no alarm    x1.0 alarm&quot;,0
+rLab2       BYTE &quot;STARS&quot;,0
+rTxt2       BYTE &quot;1 escape    2 no alarm    3 never seen and under par time&quot;,0
+
+sChoose     BYTE &quot;CHOOSE A LEVEL TO INSPECT&quot;,0
+sMissing    BYTE &quot;level file missing&quot;,0
+sInfo1      BYTE &quot;Every tile is placed with SetConsoleCursorPosition. Then a depth-first&quot;,0
+sInfo2      BYTE &quot;search with an explicit stack checks that the diamond and the exit can&quot;,0
+sInfo3      BYTE &quot;be reached from the start.&quot;,0
+sValid      BYTE &quot;DFS VALIDATION&quot;,0
 sDiaOK      BYTE &quot;diamond reachable&quot;,0
 sDiaBad     BYTE &quot;DIAMOND UNREACHABLE&quot;,0
 sExitOK     BYTE &quot;exit reachable&quot;,0
 sExitBad    BYTE &quot;EXIT UNREACHABLE&quot;,0
-sGuardsN    BYTE &quot;guards: &quot;,0
-sCamsN      BYTE &quot;   cameras: &quot;,0
-sLootN      BYTE &quot;   loot: $&quot;,0
-sParN       BYTE &quot;   par: &quot;,0
-sSep        BYTE &quot;   &quot;,0
+sGuardsN    BYTE &quot;guards &quot;,0
+sCamsN      BYTE &quot;   cameras &quot;,0
+sLootN      BYTE &quot;   loot $&quot;,0
+sParN       BYTE &quot;   par &quot;,0
 timeStr     BYTE 16 DUP(0)
 
 ; level inspector: character and colour of every tile type
 tileChars   BYTE &#x27;.&#x27;, 0DBh, &#x27;,&#x27;, &#x27;D&#x27;, &#x27;p&#x27;, &#x27;S&#x27;, &#x27;R&#x27;, &#x27;B&#x27;, &#x27;Y&#x27;, &#x27;V&#x27;, &#x27;E&#x27;, &#x27;L&#x27;, &#x27;T&#x27;, &#x27;-&#x27;, &#x27;/&#x27;, &#x27;_&#x27;
 tileColors  BYTE gray, lightGray, magenta, brown, green, brown, lightRed, lightBlue
             BYTE yellow, white, lightGreen, cyan, lightCyan, lightRed, gray, blue
-itemChars   BYTE &#x27; &#x27;, &#x27;r&#x27;, &#x27;b&#x27;, &#x27;y&#x27;, &#x27;$&#x27;, &#x27;g&#x27;, 04h, &#x27;c&#x27;
+itemChars   BYTE &#x27; &#x27;, &#x27;r&#x27;, &#x27;b&#x27;, &#x27;y&#x27;, &#x27;$&#x27;, &#x27;g&#x27;, &#x27;*&#x27;, &#x27;c&#x27;
 itemColors  BYTE 0, lightRed, lightBlue, yellow, yellow, yellow, white, lightGray
+LEG_COUNT   EQU 8
+legChars    BYTE &#x27;@&#x27;, &#x27;G&#x27;, &#x27;C&#x27;, &#x27;$&#x27;, &#x27;*&#x27;, &#x27;V&#x27;, &#x27;T&#x27;, &#x27;E&#x27;
+legColors   BYTE lightCyan, white + (red * 16), lightMagenta, yellow, white, white, lightCyan, lightGreen
+legNames    LABEL BYTE
+    mRow LABEL_W, &quot;thief&quot;
+    mRow LABEL_W, &quot;guard&quot;
+    mRow LABEL_W, &quot;camera&quot;
+    mRow LABEL_W, &quot;loot&quot;
+    mRow LABEL_W, &quot;diamond&quot;
+    mRow LABEL_W, &quot;vault&quot;
+    mRow LABEL_W, &quot;terminal&quot;
+    mRow LABEL_W, &quot;exit&quot;
 
-ctlLines    DWORD c0, c1, c2, c3, c4, c5, c6, c7, c8, c9
-c0  BYTE &quot;WASD / ARROW KEYS ....... move&quot;,0
-c1  BYTE &quot;SHIFT ................... sneak (no footstep noise)&quot;,0
-c2  BYTE &quot;E ....................... hide in locker / hack terminal&quot;,0
-c3  BYTE &quot;Q ....................... throw a can (distracts guards)&quot;,0
-c4  BYTE &quot;P / ESC ................. pause&quot;,0
-c5  BYTE &quot;M ....................... mute&quot;,0
-c6  BYTE &quot;F3 ...................... debug overlay (BFS paths)&quot;,0
-c7  BYTE &quot;F12 ..................... screenshot&quot;,0
-c8  BYTE &quot;GOAL: keycards -&gt; terminal hack -&gt; vault -&gt; diamond -&gt; exit&quot;,0
-c9  BYTE &quot;Never be seen and beat the par time for 3 stars.&quot;,0
+; night skyline: character and colour of every cell (built once)
+skyChr      BYTE SKY_W * SKY_H DUP(?)
+skyClr      BYTE SKY_W * SKY_H DUP(?)
 
 .code
 ;------------------------------------------------------------------------------
-; Goto col,row via SetConsoleCursorPosition
+; ClearScreen : clear the console and centre the BOX_W x BOX_H frame in the
+;   visible window.  originX/originY are added to every coordinate.
+;------------------------------------------------------------------------------
+ClearScreen PROC
+    mov  eax, lightGray
+    call SetTextColor
+    call Clrscr
+    INVOKE GetConsoleScreenBufferInfo, hCon, ADDR csbi
+    ; x = left + (width - BOX_W) / 2, never negative
+    movzx eax, csbi.srWindow.Right
+    movzx ecx, csbi.srWindow.Left
+    sub  eax, ecx
+    inc  eax                                ; visible width
+    sub  eax, BOX_W
+    sar  eax, 1
+    xor  edx, edx
+    test eax, eax
+    cmovs eax, edx                          ; window too small -&gt; 0
+    add  eax, ecx
+    mov  originX, eax
+    ; y = top + (height - BOX_H) / 2
+    movzx eax, csbi.srWindow.Bottom
+    movzx ecx, csbi.srWindow.Top
+    sub  eax, ecx
+    inc  eax
+    sub  eax, BOX_H
+    sar  eax, 1
+    xor  edx, edx
+    test eax, eax
+    cmovs eax, edx
+    add  eax, ecx
+    mov  originY, eax
+    ret
+ClearScreen ENDP
+
+;------------------------------------------------------------------------------
+; GotoCR col,row : SetConsoleCursorPosition, relative to the frame
 ;------------------------------------------------------------------------------
 GotoCR PROC col:DWORD, row:DWORD
     mov  eax, col
+    add  eax, originX
     mov  cpos.X, ax
     mov  eax, row
+    add  eax, originY
     mov  cpos.Y, ax
     INVOKE SetConsoleCursorPosition, hCon, cpos
     ret
@@ -9408,51 +9566,300 @@ PutStr PROC col:DWORD, row:DWORD, pText:PTR BYTE, clr:DWORD
     ret
 PutStr ENDP
 
-; PutBanner row : block-letter logo, &#x27;X&#x27; becomes a solid block (0DBh)
-PutBanner PROC USES ebx esi row:DWORD
-    xor  ebx, ebx
-lineLoop:
-    mov  eax, row
-    add  eax, ebx
-    INVOKE GotoCR, 10, eax
-    mov  eax, bannerCol[ebx*4]
+; RepCh col,row,chr,count,clr : the same character count times
+RepCh PROC USES ebx col:DWORD, row:DWORD, chr:DWORD, count:DWORD, clr:DWORD
+    INVOKE GotoCR, col, row
+    mov  eax, clr
     call SetTextColor
+    mov  ebx, count
+    jmp  repCheck
+repLoop:
+    mov  eax, chr
+    call WriteChar
+    dec  ebx
+repCheck:
+    test ebx, ebx
+    jnz  repLoop
+    ret
+RepCh ENDP
+
+PutCh PROC col:DWORD, row:DWORD, chr:DWORD, clr:DWORD
+    INVOKE RepCh, col, row, chr, 1, clr
+    ret
+PutCh ENDP
+
+; PutCenter row,pText,clr : centred horizontally in the frame
+PutCenter PROC row:DWORD, pText:PTR BYTE, clr:DWORD
+    INVOKE Str_length, pText
+    mov  ecx, BOX_W
+    sub  ecx, eax
+    shr  ecx, 1
+    INVOKE PutStr, ecx, row, pText, clr
+    ret
+PutCenter ENDP
+
+; DigitCount : EAX = value -&gt; ECX = number of decimal digits
+DigitCount PROC USES eax ebx edx
+    mov  ebx, 10
+    xor  ecx, ecx
+digit:
+    xor  edx, edx
+    div  ebx
+    inc  ecx
+    test eax, eax
+    jnz  digit
+    ret
+DigitCount ENDP
+
+;------------------------------------------------------------------------------
+; DrawFrame pTitle : clear, then draw the double-line frame with the page
+;   title in the top border and the credits in the bottom border
+;------------------------------------------------------------------------------
+DrawFrame PROC USES ebx pTitle:PTR BYTE
+    call ClearScreen
+    ; top and bottom borders
+    INVOKE PutCh, 0, 0, 0C9h, FRAME_CLR
+    INVOKE RepCh, 1, 0, 0CDh, BOX_W - 2, FRAME_CLR
+    INVOKE PutCh, BOX_W - 1, 0, 0BBh, FRAME_CLR
+    INVOKE PutCh, 0, BOX_H - 1, 0C8h, FRAME_CLR
+    INVOKE RepCh, 1, BOX_H - 1, 0CDh, BOX_W - 2, FRAME_CLR
+    INVOKE PutCh, BOX_W - 1, BOX_H - 1, 0BCh, FRAME_CLR
+    ; sides
+    mov  ebx, 1
+sides:
+    INVOKE PutCh, 0, ebx, 0BAh, FRAME_CLR
+    INVOKE PutCh, BOX_W - 1, ebx, 0BAh, FRAME_CLR
+    inc  ebx
+    cmp  ebx, BOX_H - 1
+    jb   sides
+    ; thin separator above the status bar
+    INVOKE PutCh, 0, SEP_ROW, 0C7h, FRAME_CLR
+    INVOKE RepCh, 1, SEP_ROW, 0C4h, BOX_W - 2, FRAME_CLR
+    INVOKE PutCh, BOX_W - 1, SEP_ROW, 0B6h, FRAME_CLR
+
+    ; &quot;NIGHT VAULT &gt;&gt; PAGE&quot; in the top border
+    INVOKE PutCh, 3, 0, 0B5h, FRAME_CLR
+    INVOKE PutStr, 4, 0, ADDR sBrand, white
+    INVOKE PutStr, 17, 0, ADDR sCrumb, yellow
+    INVOKE PutStr, 19, 0, pTitle, lightCyan
+    INVOKE Str_length, pTitle
+    lea  ebx, [eax + 19]
+    INVOKE PutCh, ebx, 0, &#x27; &#x27;, lightGray
+    inc  ebx
+    INVOKE PutCh, ebx, 0, 0C6h, FRAME_CLR
+    INVOKE PutCh, BOX_W - 10, 0, 0B5h, FRAME_CLR
+    INVOKE PutStr, BOX_W - 9, 0, ADDR sVersion, gray
+    INVOKE PutCh, BOX_W - 3, 0, 0C6h, FRAME_CLR
+
+    ; credits centred in the bottom border
+    INVOKE Str_length, ADDR sCredit
+    mov  ebx, BOX_W
+    sub  ebx, eax
+    shr  ebx, 1
+    lea  eax, [ebx - 1]
+    INVOKE PutCh, eax, BOX_H - 1, 0B5h, FRAME_CLR
+    INVOKE PutStr, ebx, BOX_H - 1, ADDR sCredit, gray
+    INVOKE Str_length, ADDR sCredit
+    add  eax, ebx
+    INVOKE PutCh, eax, BOX_H - 1, 0C6h, FRAME_CLR
+
+    INVOKE PutStr, BOX_W - 17, BAR_ROW, ADDR sTag, FRAME_CLR
+    ret
+DrawFrame ENDP
+
+;------------------------------------------------------------------------------
+; StatusBar pList : key caps and labels, e.g.  [ENTER] OPEN  [ESC] EXIT
+;------------------------------------------------------------------------------
+StatusBar PROC USES ebx esi edi pList:PTR BYTE
+    mov  esi, pList
+    mov  edi, 2                             ; column
+nextPair:
+    cmp  BYTE PTR [esi], 0
+    je   done
+    ; the key, black on grey
+    INVOKE PutCh, edi, BAR_ROW, &#x27; &#x27;, CAP_CLR
+    inc  edi
+    INVOKE PutStr, edi, BAR_ROW, esi, CAP_CLR
+    INVOKE Str_length, esi
+    add  edi, eax
+    lea  esi, [esi + eax + 1]               ; next string
+    INVOKE PutCh, edi, BAR_ROW, &#x27; &#x27;, CAP_CLR
+    add  edi, 2
+    ; its label
+    INVOKE PutStr, edi, BAR_ROW, esi, gray
+    INVOKE Str_length, esi
+    lea  edi, [edi + eax + 3]
+    lea  esi, [esi + eax + 1]
+    jmp  nextPair
+done:
+    ret
+StatusBar ENDP
+
+;------------------------------------------------------------------------------
+; PutBanner row : block-letter logo.  Pass 0 draws a shade shadow one cell
+;   down and right of every &#x27;X&#x27;, pass 1 draws the solid blocks on top.
+;------------------------------------------------------------------------------
+PutBanner PROC USES ebx esi edi, row:DWORD
+    LOCAL pass:DWORD
+    mov  pass, 0
+passLoop:
+    xor  ebx, ebx                           ; logo line
+lineLoop:
     mov  esi, bannerTab[ebx*4]
+    xor  edi, edi                           ; column in the line
 charLoop:
-    lodsb
+    mov  al, [esi + edi]
     test al, al
     jz   nextLine
     cmp  al, &#x27;X&#x27;
-    jne  @F
-    mov  al, 0DBh
-@@: call WriteChar
+    jne  nextChar
+    mov  eax, row
+    add  eax, ebx
+    lea  ecx, [edi + LOGO_COL]
+    cmp  pass, 0
+    jne  solid
+    inc  eax                                ; shadow: one down, one right
+    inc  ecx
+    INVOKE PutCh, ecx, eax, 0B0h, FRAME_CLR
+    jmp  nextChar
+solid:
+    mov  edx, bannerCol[ebx*4]
+    INVOKE PutCh, ecx, eax, 0DBh, edx
+nextChar:
+    inc  edi
     jmp  charLoop
 nextLine:
     inc  ebx
     cmp  ebx, 5
     jb   lineLoop
+    inc  pass
+    cmp  pass, 2
+    jb   passLoop
     ret
 PutBanner ENDP
 
-;------------------------------------------------------------------------------
-; WaitKey -&gt; EAX = virtual key code of the next key press (ReadConsoleInput)
-;------------------------------------------------------------------------------
-WaitKey PROC
-again:
-    INVOKE ReadConsoleInput, hIn, ADDR inRec, 1, ADDR nRead
-    cmp  nRead, 0
-    je   again
-    cmp  inRec.EventType, KEY_EVENT
-    jne  again
-    cmp  inRec.Event.bKeyDown, 0
-    je   again                              ; ignore key releases
-    movzx eax, inRec.Event.wVirtualKeyCode
+; DrawHeader : logo, subtitle and a small ornament line
+DrawHeader PROC
+    INVOKE PutBanner, 2
+    INVOKE PutCenter, 8, ADDR sSub, gray
+    INVOKE RepCh, 20, 9, 0C4h, 44, FRAME_CLR
+    INVOKE PutCh, 41, 9, &#x27; &#x27;, lightGray
+    INVOKE PutCh, 42, 9, 0FEh, lightCyan
+    INVOKE PutCh, 43, 9, &#x27; &#x27;, lightGray
     ret
-WaitKey ENDP
+DrawHeader ENDP
 
+;------------------------------------------------------------------------------
+; MakeSkyline : random buildings with lit windows and a few stars
+;   (Irvine RandomRange; the cells are a 2-D array of SKY_H rows x SKY_W)
+;------------------------------------------------------------------------------
+MakeSkyline PROC USES ebx esi edi
+    LOCAL bldW:DWORD, bldH:DWORD
+    ; empty night sky
+    mov  edi, OFFSET skyChr
+    mov  ecx, SKY_W * SKY_H
+    mov  al, &#x27; &#x27;
+    rep  stosb
+    mov  edi, OFFSET skyClr
+    mov  ecx, SKY_W * SKY_H
+    xor  al, al
+    rep  stosb
+    ; stars in the top two rows
+    xor  ebx, ebx
+starLoop:
+    mov  eax, 100
+    call RandomRange
+    cmp  eax, 6
+    jae  noStar
+    mov  skyChr[ebx], 0FAh
+    mov  skyClr[ebx], gray
+    test eax, eax
+    jnz  noStar
+    mov  skyChr[ebx], &#x27;+&#x27;
+    mov  skyClr[ebx], lightGray
+noStar:
+    inc  ebx
+    cmp  ebx, SKY_W * 2
+    jb   starLoop
+
+    ; buildings: width 2..6, height 0..4 rows (0 = gap between blocks)
+    xor  esi, esi                           ; x of the building
+bldLoop:
+    cmp  esi, SKY_W
+    jae  done
+    mov  eax, 5
+    call RandomRange
+    add  eax, 2
+    mov  bldW, eax
+    mov  eax, 5
+    call RandomRange
+    mov  bldH, eax
+    xor  edi, edi                           ; column inside the building
+colLoop:
+    cmp  edi, bldW
+    jae  nextBld
+    lea  edx, [esi + edi]
+    cmp  edx, SKY_W
+    jae  nextBld
+    mov  ebx, SKY_H
+    sub  ebx, bldH                            ; top row of the building
+rowLoop:
+    cmp  ebx, SKY_H
+    jae  nextCol
+    push edx
+    mov  eax, 100
+    call RandomRange
+    mov  ecx, eax                           ; ECX = chance of a lit window
+    pop  edx
+    imul eax, ebx, SKY_W                    ; index = row * SKY_W + col
+    add  eax, edx
+    mov  skyChr[eax], 0B1h                  ; wall
+    mov  skyClr[eax], FRAME_CLR
+    cmp  ecx, 20
+    jae  nextRow
+    mov  skyChr[eax], 0FEh                  ; window
+    mov  skyClr[eax], yellow
+    cmp  ecx, 8
+    jb   nextRow
+    mov  skyClr[eax], brown                 ; dimmer window
+nextRow:
+    inc  ebx
+    jmp  rowLoop
+nextCol:
+    inc  edi
+    jmp  colLoop
+nextBld:
+    add  esi, bldW
+    jmp  bldLoop
+done:
+    ret
+MakeSkyline ENDP
+
+DrawSkyline PROC USES ebx esi edi
+    xor  ebx, ebx
+rowLoop:
+    lea  eax, [ebx + SKY_ROW]
+    INVOKE GotoCR, 1, eax
+    imul esi, ebx, SKY_W
+    lea  edi, [esi + SKY_W]
+cellLoop:
+    movzx eax, skyClr[esi]
+    call SetTextColor
+    movzx eax, skyChr[esi]
+    call WriteChar
+    inc  esi
+    cmp  esi, edi
+    jb   cellLoop
+    inc  ebx
+    cmp  ebx, SKY_H
+    jb   rowLoop
+    ret
+DrawSkyline ENDP
+
+;------------------------------------------------------------------------------
 ; AnyKey : polling loop with Irvine ReadKey + Delay
+;------------------------------------------------------------------------------
 AnyKey PROC
-    INVOKE PutStr, 2, 28, ADDR sAnyKey, gray
     INVOKE FlushConsoleInputBuffer, hIn
 poll:
     mov  eax, 15
@@ -9463,72 +9870,192 @@ poll:
 AnyKey ENDP
 
 ;------------------------------------------------------------------------------
-; Boot animation (only the first time)
+; WaitKey -&gt; EAX = virtual key code of the next key press (ReadConsoleInput),
+;   or 0 when the console window was resized (the page must be redrawn)
 ;------------------------------------------------------------------------------
-Boot PROC USES ebx
-    call Clrscr
-    INVOKE PutBanner, 3
-    INVOKE PutStr, 17, 9, ADDR sSub, gray
-    INVOKE PutStr, 8, 12, ADDR sBoot, lightGray
-    mov  ebx, 30
-dots:
-    mov  eax, lightGreen
+WaitKey PROC
+again:
+    INVOKE ReadConsoleInput, hIn, ADDR inRec, 1, ADDR nRead
+    cmp  nRead, 0
+    je   again
+    cmp  inRec.EventType, WINDOW_BUFFER_SIZE_EVENT
+    je   resized
+    cmp  inRec.EventType, KEY_EVENT
+    jne  again
+    cmp  inRec.Event.bKeyDown, 0
+    je   again                              ; ignore key releases
+    movzx eax, inRec.Event.wVirtualKeyCode
+    ret
+resized:
+    xor  eax, eax
+    ret
+WaitKey ENDP
+
+;------------------------------------------------------------------------------
+; Boot screen (only the first time): progress bar and subsystem check list
+;------------------------------------------------------------------------------
+Boot PROC USES ebx esi
+    INVOKE DrawFrame, ADDR sPgBoot
+    call DrawHeader
+    INVOKE StatusBar, ADDR sbBoot
+    INVOKE PutStr, 22, 12, ADDR sLoading, lightGray
+    INVOKE RepCh, 22, 13, 0B0h, 40, gray
+    mov  ebx, 1                             ; step 1..40
+    xor  esi, esi                           ; check-list lines shown
+stepLoop:
+    lea  eax, [ebx + 21]
+    INVOKE PutCh, eax, 13, 0DBh, lightCyan
+    ; percent = step * 100 / 40 = step * 5 / 2
+    mov  eax, ebx
+    mov  ecx, 5
+    mul  ecx
+    shr  eax, 1
+    push eax
+    INVOKE GotoCR, 63, 13
+    mov  eax, white
     call SetTextColor
-    mov  al, 0B2h                           ; progress block
-    call WriteChar
-    mov  eax, 18
+    pop  eax
+    call WriteDec
+    mov  edx, OFFSET sPct
+    call WriteString
+    ; every 6 steps one subsystem reports OK
+    mov  eax, ebx
+    xor  edx, edx
+    mov  ecx, 6
+    div  ecx
+    test edx, edx
+    jnz  noItem
+    cmp  esi, 6
+    jae  noItem
+    lea  eax, [esi + 15]
+    push eax
+    INVOKE PutStr, 22, eax, ADDR sOK, lightGreen
+    pop  eax
+    imul edx, esi, BOOT_W
+    add  edx, OFFSET bootNames
+    INVOKE PutStr, 29, eax, edx, lightGray
+    inc  esi
+noItem:
+    mov  eax, 22
     call Delay
-    dec  ebx
-    jnz  dots
-    INVOKE PutStr, 55, 12, ADDR sReady, lightGreen
-    INVOKE PutStr, 8, 14, ADDR sBootItems, green
-    mov  eax, 350
+    inc  ebx
+    cmp  ebx, 40
+    jbe  stepLoop
+    INVOKE PutStr, 22, 22, ADDR sReady, lightGreen
+    mov  eax, 450
     call Delay
     ret
 Boot ENDP
 
 ;------------------------------------------------------------------------------
-; DrawMenu
+; DrawOptions : the five menu rows and the description of the selected one.
+;   Called on every arrow key, so only these rows are redrawn.
 ;------------------------------------------------------------------------------
-DrawMenu PROC USES ebx esi edi
-    mov  eax, lightGray
-    call SetTextColor
-    call Clrscr
-    INVOKE PutBanner, 2
-    INVOKE PutStr, 17, 8, ADDR sSub, gray
+DrawOptions PROC USES ebx esi edi
     xor  ebx, ebx
 optLoop:
+    lea  edi, [ebx*2 + MENU_ROW]            ; screen row
     mov  esi, ebx
     shl  esi, 5                             ; row * OPT_W (32)
     add  esi, OFFSET options
-    lea  edi, [ebx*2 + 11]                  ; screen row
-    mov  eax, lightGray
+    mov  al, bl
+    add  al, &#x27;1&#x27;
+    mov  numBuf[1], al                      ; &quot;01&quot;..&quot;05&quot;
+    INVOKE RepCh, 3, edi, &#x27; &#x27;, 44, lightGray
     cmp  ebx, sel
-    jne  @F
-    mov  eax, black + (lightCyan * 16)      ; highlighted
-@@: push eax
-    INVOKE GotoCR, 24, edi
-    pop  eax
-    call SetTextColor
-    mov  al, &#x27; &#x27;
-    call WriteChar
-    mov  edx, esi
-    call WriteString
-    ; pad the highlight bar to a fixed width
-    INVOKE Str_length, esi
-    mov  ecx, OPT_W
-    sub  ecx, eax
-pad:
-    push ecx
-    mov  al, &#x27; &#x27;
-    call WriteChar
-    pop  ecx
-    loop pad
+    jne  normal
+    INVOKE PutCh, 4, edi, 0AFh, yellow
+    INVOKE RepCh, 6, edi, &#x27; &#x27;, 40, SEL_CLR
+    INVOKE PutStr, 8, edi, ADDR numBuf, SEL_CLR
+    INVOKE PutStr, 13, edi, esi, SEL_CLR
+    jmp  nextOpt
+normal:
+    INVOKE PutStr, 8, edi, ADDR numBuf, FRAME_CLR
+    INVOKE PutStr, 13, edi, esi, lightGray
+nextOpt:
     inc  ebx
     cmp  ebx, OPT_COUNT
     jb   optLoop
-    INVOKE PutStr, 25, 23, ADDR sHelpLine, gray
-    INVOKE PutStr, 6, 26, ADDR sCredit, blue
+
+    INVOKE RepCh, 2, DESC_ROW, &#x27; &#x27;, BOX_W - 4, lightGray
+    mov  esi, sel
+    shl  esi, 6                             ; sel * DESC_W (64)
+    add  esi, OFFSET optDesc
+    INVOKE PutCh, 6, DESC_ROW, 0AFh, lightCyan
+    INVOKE PutStr, 8, DESC_ROW, esi, lightGray
+    ret
+DrawOptions ENDP
+
+;------------------------------------------------------------------------------
+; DrawPanel : the SYSTEM box on the right of the menu
+;------------------------------------------------------------------------------
+PANEL_L     EQU 50
+PANEL_R     EQU 80
+PANEL_T     EQU MENU_ROW
+PANEL_B     EQU MENU_ROW + 8
+VAL_COL     EQU 66
+
+DrawPanel PROC USES ebx esi
+    INVOKE PutCh, PANEL_L, PANEL_T, 0DAh, FRAME_CLR
+    INVOKE RepCh, PANEL_L + 1, PANEL_T, 0C4h, PANEL_R - PANEL_L - 1, FRAME_CLR
+    INVOKE PutCh, PANEL_R, PANEL_T, 0BFh, FRAME_CLR
+    INVOKE PutCh, PANEL_L, PANEL_B, 0C0h, FRAME_CLR
+    INVOKE RepCh, PANEL_L + 1, PANEL_B, 0C4h, PANEL_R - PANEL_L - 1, FRAME_CLR
+    INVOKE PutCh, PANEL_R, PANEL_B, 0D9h, FRAME_CLR
+    INVOKE PutStr, PANEL_L + 2, PANEL_T, ADDR sSystem, lightCyan
+    ; sides and labels
+    xor  ebx, ebx
+lblLoop:
+    lea  esi, [ebx + PANEL_T + 1]
+    INVOKE PutCh, PANEL_L, esi, 0B3h, FRAME_CLR
+    INVOKE PutCh, PANEL_R, esi, 0B3h, FRAME_CLR
+    imul eax, ebx, LABEL_W
+    add  eax, OFFSET panelLabels
+    INVOKE PutStr, PANEL_L + 3, esi, eax, gray
+    inc  ebx
+    cmp  ebx, 7
+    jb   lblLoop
+
+    ; values
+    INVOKE PutStr, VAL_COL, PANEL_T + 1, ADDR sLevelsV, white
+    INVOKE GotoCR, VAL_COL, PANEL_T + 2
+    mov  eax, lightGreen
+    call SetTextColor
+    mov  eax, unlockedLevels
+    call WriteDec
+    mov  eax, white
+    call SetTextColor
+    mov  edx, OFFSET sOf4
+    call WriteString
+    cmp  hiCount, 0
+    jne  haveScores
+    INVOKE PutStr, VAL_COL, PANEL_T + 3, ADDR sNone, gray
+    INVOKE PutStr, VAL_COL, PANEL_T + 4, ADDR sNone, gray
+    jmp  fixed
+haveScores:
+    INVOKE GotoCR, VAL_COL, PANEL_T + 3
+    mov  eax, yellow
+    call SetTextColor
+    mov  eax, hiScores.score                ; entry 0 = best (list is sorted)
+    call WriteDec
+    INVOKE PutStr, VAL_COL, PANEL_T + 4, ADDR hiScores.pname, lightCyan
+fixed:
+    INVOKE PutStr, VAL_COL, PANEL_T + 5, ADDR sRenderV, white
+    INVOKE PutStr, VAL_COL, PANEL_T + 6, ADDR sFpsV, white
+    INVOKE PutStr, VAL_COL, PANEL_T + 7, ADDR sSourceV, white
+    ret
+DrawPanel ENDP
+
+; DrawMenu : the whole main page
+DrawMenu PROC
+    INVOKE Scores_Load
+    INVOKE Progress_Load
+    INVOKE DrawFrame, ADDR sPgMenu
+    call DrawHeader
+    call DrawPanel
+    call DrawSkyline
+    call DrawOptions
+    INVOKE StatusBar, ADDR sbMenu
     ret
 DrawMenu ENDP
 
@@ -9536,60 +10063,78 @@ DrawMenu ENDP
 ; Hall of fame table
 ;------------------------------------------------------------------------------
 ShowScores PROC USES ebx esi edi
-    mov  eax, lightGray
-    call SetTextColor
-    call Clrscr
+    INVOKE DrawFrame, ADDR sPgHOF
     INVOKE Scores_Load
-    INVOKE PutStr, 28, 2, ADDR sHOF, yellow
-    INVOKE PutStr, 20, 5, ADDR sScoreHead, cyan
-    INVOKE PutStr, 20, 6, ADDR sScoreLine, gray
+    INVOKE PutCenter, 2, ADDR sHOF, yellow
+    INVOKE PutCenter, 3, ADDR sHofSub, gray
+    INVOKE RepCh, 12, 5, &#x27; &#x27;, 60, HEAD_CLR
+    INVOKE PutStr, 14, 5, ADDR hRank, HEAD_CLR
+    INVOKE PutStr, 22, 5, ADDR hThief, HEAD_CLR
+    INVOKE PutStr, 40, 5, ADDR hLevel, HEAD_CLR
+    INVOKE PutStr, 50, 5, ADDR hStars, HEAD_CLR
+    INVOKE PutStr, 65, 5, ADDR hScore, HEAD_CLR
     cmp  hiCount, 0
-    jne  @F
-    INVOKE PutStr, 18, 8, ADDR sNoScores, lightGray
-    jmp  done
-@@: xor  ebx, ebx
+    jne  list
+    INVOKE PutCenter, 10, ADDR sNoScores, lightGray
+    jmp  finish
+list:
+    xor  ebx, ebx
     mov  esi, OFFSET hiScores
 rowLoop:
     cmp  ebx, hiCount
-    jae  done
+    jae  finish
     lea  edi, [ebx + 7]
-    INVOKE GotoCR, 21, edi
-    mov  eax, white
-    test ebx, ebx
-    jnz  @F
-    mov  eax, yellow
-@@: call SetTextColor
+    ; rank colour: gold, silver, bronze, then grey
+    mov  eax, gray
+    cmp  ebx, 3
+    jae  @F
+    movzx eax, medalCol[ebx]
+@@: push eax
+    INVOKE GotoCR, 14, edi
+    pop  eax
+    call SetTextColor
+    mov  al, &#x27;#&#x27;
+    call WriteChar
     lea  eax, [ebx + 1]
     call WriteDec
     ASSUME esi:PTR HISCORE
-    INVOKE GotoCR, 26, edi
     lea  edx, [esi].pname
-    call WriteString
+    INVOKE PutStr, 22, edi, edx, white
     INVOKE GotoCR, 40, edi
+    mov  eax, lightGray
+    call SetTextColor
     mov  eax, [esi].level
     cmp  eax, LEVEL_RANDOM
-    jne  @F
+    jne  lvlNum
     mov  edx, OFFSET sRnd
     call WriteString
-    jmp  stars
-@@: call WriteDec
-stars:
-    INVOKE GotoCR, 47, edi
-    mov  eax, yellow
-    call SetTextColor
+    jmp  starCol
+lvlNum:
+    call WriteDec
+starCol:
+    INVOKE GotoCR, 50, edi
     xor  ecx, ecx
 starLoop:
-    mov  edx, OFFSET sStarOff
+    mov  eax, gray
+    mov  edx, 0FAh
     cmp  ecx, [esi].stars
     jae  @F
-    mov  edx, OFFSET sStarOn
-@@: push ecx
-    call WriteString
-    pop  ecx
+    mov  eax, yellow
+    mov  edx, &#x27;*&#x27;
+@@: call SetTextColor
+    mov  eax, edx
+    call WriteChar
+    mov  al, &#x27; &#x27;
+    call WriteChar
     inc  ecx
     cmp  ecx, 3
     jb   starLoop
-    INVOKE GotoCR, 54, edi
+    ; score, right-aligned so the digits line up under SCORE
+    mov  eax, [esi].score
+    call DigitCount
+    mov  eax, 70
+    sub  eax, ecx
+    INVOKE GotoCR, eax, edi
     mov  eax, lightCyan
     call SetTextColor
     mov  eax, [esi].score
@@ -9598,22 +10143,90 @@ starLoop:
     add  esi, SIZEOF HISCORE
     inc  ebx
     jmp  rowLoop
-done:
+finish:
+    INVOKE StatusBar, ADDR sbBack
     call AnyKey
     ret
 ShowScores ENDP
 
 ;------------------------------------------------------------------------------
-; Level inspector : colour map + DFS reachability check
+; Level inspector : level list, then colour map + DFS reachability check
 ;------------------------------------------------------------------------------
+; LevelStats : &quot;guards n   cameras n   loot $n   par m:ss&quot; at the cursor
+LevelStats PROC
+    mov  eax, gray
+    call SetTextColor
+    mov  edx, OFFSET sGuardsN
+    call WriteString
+    mov  eax, white
+    call SetTextColor
+    mov  eax, guardCount
+    call WriteDec
+    mov  eax, gray
+    call SetTextColor
+    mov  edx, OFFSET sCamsN
+    call WriteString
+    mov  eax, white
+    call SetTextColor
+    mov  eax, cameraCount
+    call WriteDec
+    mov  eax, gray
+    call SetTextColor
+    mov  edx, OFFSET sLootN
+    call WriteString
+    mov  eax, yellow
+    call SetTextColor
+    mov  eax, lootInLevel
+    call WriteDec
+    mov  eax, gray
+    call SetTextColor
+    mov  edx, OFFSET sParN
+    call WriteString
+    mov  eax, parSeconds
+    imul eax, FPS
+    INVOKE TimeToStr, eax, ADDR timeStr
+    mov  eax, white
+    call SetTextColor
+    mov  edx, OFFSET timeStr
+    call WriteString
+    ret
+LevelStats ENDP
+
 Inspect PROC USES ebx esi edi
     LOCAL tx:DWORD, ty:DWORD, n:DWORD, result:DWORD
-    mov  eax, lightGray
-    call SetTextColor
-    call Clrscr
-    INVOKE PutStr, 2, 1, ADDR sAskLevel, lightCyan
+picker:
+    INVOKE DrawFrame, ADDR sPgInsp
+    INVOKE PutStr, 6, 2, ADDR sChoose, lightCyan
+    INVOKE RepCh, 6, 3, 0C4h, 72, FRAME_CLR
+    mov  ebx, 1
+pickLoop:
+    lea  edi, [ebx*2 + 3]                   ; rows 5, 7, 9, 11
+    mov  al, bl
+    add  al, &#x27;0&#x27;
+    mov  capBuf[1], al
+    INVOKE PutStr, 8, edi, ADDR capBuf, CAP_CLR
+    INVOKE Level_Load, ebx
+    test eax, eax
+    jz   missing
+    INVOKE PutStr, 13, edi, ADDR levelName, white
+    INVOKE GotoCR, 32, edi
+    call LevelStats
+    jmp  nextPick
+missing:
+    INVOKE PutStr, 13, edi, ADDR sMissing, lightRed
+nextPick:
+    inc  ebx
+    cmp  ebx, NUM_LEVELS
+    jbe  pickLoop
+    INVOKE PutStr, 6, 15, ADDR sInfo1, gray
+    INVOKE PutStr, 6, 16, ADDR sInfo2, gray
+    INVOKE PutStr, 6, 17, ADDR sInfo3, gray
+    INVOKE StatusBar, ADDR sbPick
+    INVOKE FlushConsoleInputBuffer, hIn
 ask:
     call WaitKey
+    test eax, eax
+    jz   picker                             ; window resized
     cmp  eax, VK_ESCAPE_K
     je   quit
     sub  eax, &#x27;1&#x27;
@@ -9621,25 +10234,18 @@ ask:
     ja   ask                                ; unsigned compare = range check
     inc  eax
     mov  n, eax
-    call WriteDec
     INVOKE Level_Load, n
     test eax, eax
-    jnz  loaded
-    INVOKE PutStr, 2, 3, ADDR sLoadFail, lightRed
-    mov  edx, OFFSET levelError
-    call WriteString
-    jmp  wait1
+    jz   ask
 
-loaded:
-    call Clrscr
-    INVOKE PutStr, 2, 0, ADDR levelName, yellow
+    INVOKE DrawFrame, ADDR levelName
     ; ---- map, two console columns per tile ----
     xor  esi, esi
     mov  ty, 0
 rowLoop:
     mov  eax, ty
-    add  eax, 2
-    INVOKE GotoCR, 0, eax
+    inc  eax                                ; map rows 1..20
+    INVOKE GotoCR, 2, eax
     mov  tx, 0
 colLoop:
     movzx eax, itemMap[esi]
@@ -9670,14 +10276,10 @@ putTile:
 
     ; ---- start, guards and cameras on top ----
     mov  eax, startTX
-    shl  eax, 1
+    lea  eax, [eax*2 + 2]
     mov  ecx, startTY
-    add  ecx, 2
-    INVOKE GotoCR, eax, ecx
-    mov  eax, lightCyan
-    call SetTextColor
-    mov  al, &#x27;@&#x27;
-    call WriteChar
+    inc  ecx
+    INVOKE PutCh, eax, ecx, &#x27;@&#x27;, lightCyan
     xor  ebx, ebx
     mov  esi, OFFSET guards
 gLoop:
@@ -9686,15 +10288,12 @@ gLoop:
     ASSUME esi:PTR GUARD
     mov  eax, [esi].px
     sar  eax, TILE_SHIFT - 1                ; tile * 2 columns
+    add  eax, 2
     mov  ecx, [esi].py
     sar  ecx, TILE_SHIFT
-    add  ecx, 2
+    inc  ecx
     ASSUME esi:NOTHING
-    INVOKE GotoCR, eax, ecx
-    mov  eax, white + (red * 16)
-    call SetTextColor
-    mov  al, &#x27;G&#x27;
-    call WriteChar
+    INVOKE PutCh, eax, ecx, &#x27;G&#x27;, white + (red * 16)
     add  esi, SIZEOF GUARD
     inc  ebx
     jmp  gLoop
@@ -9703,23 +10302,36 @@ cams:
     mov  esi, OFFSET cameras
 cLoop:
     cmp  ebx, cameraCount
-    jae  validate
+    jae  legend
     ASSUME esi:PTR CAMERA
     mov  eax, [esi].tx
-    shl  eax, 1
+    lea  eax, [eax*2 + 2]
     mov  ecx, [esi].ty
-    add  ecx, 2
+    inc  ecx
     ASSUME esi:NOTHING
-    INVOKE GotoCR, eax, ecx
-    mov  eax, lightMagenta
-    call SetTextColor
-    mov  al, &#x27;C&#x27;
-    call WriteChar
+    INVOKE PutCh, eax, ecx, &#x27;C&#x27;, lightMagenta
     add  esi, SIZEOF CAMERA
     inc  ebx
     jmp  cLoop
 
-validate:
+legend:
+    ; ---- legend: symbol + name, packed from the left ----
+    mov  edi, 2                             ; column
+    xor  ebx, ebx
+legLoop:
+    movzx eax, legChars[ebx]
+    movzx ecx, legColors[ebx]
+    INVOKE PutCh, edi, 22, eax, ecx
+    add  edi, 2
+    imul esi, ebx, LABEL_W
+    add  esi, OFFSET legNames
+    INVOKE PutStr, edi, 22, esi, gray
+    INVOKE Str_length, esi
+    lea  edi, [edi + eax + 3]
+    inc  ebx
+    cmp  ebx, LEG_COUNT
+    jb   legLoop
+
     ; ---- DFS check: bit 0 = diamond reachable, bit 1 = exit reachable ----
     INVOKE Level_Validate
     mov  result, eax
@@ -9730,34 +10342,19 @@ validate:
     jc   @F
     mov  edx, OFFSET sDiaBad
     mov  eax, lightRed
-@@: INVOKE PutStr, 18, 23, edx, eax
+@@: INVOKE PutStr, 19, 23, edx, eax
     mov  edx, OFFSET sExitOK
     mov  eax, lightGreen
     bt   result, 1
     jc   @F
     mov  edx, OFFSET sExitBad
     mov  eax, lightRed
-@@: INVOKE PutStr, 40, 23, edx, eax
-    INVOKE PutStr, 2, 25, ADDR sGuardsN, lightGray
-    mov  eax, guardCount
-    call WriteDec
-    mov  edx, OFFSET sCamsN
-    call WriteString
-    mov  eax, cameraCount
-    call WriteDec
-    mov  edx, OFFSET sLootN
-    call WriteString
-    mov  eax, lootInLevel
-    call WriteDec
-    mov  edx, OFFSET sParN
-    call WriteString
-    mov  eax, parSeconds
-    imul eax, FPS
-    INVOKE TimeToStr, eax, ADDR timeStr
-    mov  edx, OFFSET timeStr
-    call WriteString
-wait1:
+@@: INVOKE PutStr, 41, 23, edx, eax
+    INVOKE GotoCR, 2, 24
+    call LevelStats
+    INVOKE StatusBar, ADDR sbBack
     call AnyKey
+    jmp  picker
 quit:
     ret
 Inspect ENDP
@@ -9765,23 +10362,59 @@ Inspect ENDP
 ;------------------------------------------------------------------------------
 ; Controls page
 ;------------------------------------------------------------------------------
-ShowControls PROC USES ebx
-    mov  eax, lightGray
-    call SetTextColor
-    call Clrscr
-    INVOKE PutBanner, 1
+ShowControls PROC USES ebx esi edi
+    INVOKE DrawFrame, ADDR sPgCtl
+    INVOKE PutStr, 6, 2, ADDR sKeyboard, lightCyan
+    INVOKE RepCh, 6, 3, 0C4h, 72, FRAME_CLR
     xor  ebx, ebx
-lineLoop:
-    lea  eax, [ebx + 9]
-    mov  edx, lightGray
-    cmp  ebx, 8
-    jb   @F
-    add  eax, 1
-    mov  edx, yellow
-@@: INVOKE PutStr, 10, eax, ctlLines[ebx*4], edx
+keyLoop:
+    lea  esi, [ebx + 4]                     ; rows 4..11
+    imul edi, ebx, KEY_W
+    add  edi, OFFSET keyCaps
+    INVOKE Str_length, edi                  ; a key cap as wide as its text
+    add  eax, 2
+    INVOKE RepCh, 8, esi, &#x27; &#x27;, eax, CAP_CLR
+    INVOKE PutStr, 9, esi, edi, CAP_CLR
+    mov  eax, ebx
+    shl  eax, 6                             ; * DESC_W (64)
+    add  eax, OFFSET keyDesc
+    INVOKE PutStr, 31, esi, eax, lightGray
     inc  ebx
-    cmp  ebx, 10
-    jb   lineLoop
+    cmp  ebx, 8
+    jb   keyLoop
+
+    INVOKE PutStr, 6, 13, ADDR sHowWin, yellow
+    INVOKE RepCh, 6, 14, 0C4h, 72, FRAME_CLR
+    ; goal as a chain of tags:  KEYCARDS &gt;&gt; HACK TERMINAL &gt;&gt; ... &gt;&gt; EXIT
+    mov  esi, 8                             ; column
+    xor  ebx, ebx
+flowLoop:
+    mov  edi, ebx
+    shl  edi, 4                             ; * FLOW_W (16)
+    add  edi, OFFSET flowSteps
+    INVOKE Str_length, edi
+    push eax
+    add  eax, 2
+    INVOKE RepCh, esi, 16, &#x27; &#x27;, eax, SEL_CLR
+    lea  eax, [esi + 1]
+    INVOKE PutStr, eax, 16, edi, SEL_CLR
+    pop  eax
+    lea  esi, [esi + eax + 2]
+    cmp  ebx, 4
+    je   rules
+    inc  esi
+    INVOKE PutCh, esi, 16, 0AFh, yellow
+    add  esi, 2
+    inc  ebx
+    jmp  flowLoop
+rules:
+    INVOKE PutStr, 8, 18, ADDR rLab0, white
+    INVOKE PutStr, 18, 18, ADDR rTxt0, lightGray
+    INVOKE PutStr, 8, 19, ADDR rLab1, white
+    INVOKE PutStr, 18, 19, ADDR rTxt1, lightGray
+    INVOKE PutStr, 8, 20, ADDR rLab2, white
+    INVOKE PutStr, 18, 20, ADDR rTxt2, lightGray
+    INVOKE StatusBar, ADDR sbBack
     call AnyKey
     ret
 ShowControls ENDP
@@ -9794,31 +10427,40 @@ Launcher_Run PROC
     mov  hIn, eax
     INVOKE GetStdHandle, STD_OUTPUT_HANDLE
     mov  hCon, eax
-    INVOKE SetConsoleOutputCP, 437          ; block characters
+    INVOKE SetConsoleOutputCP, 437          ; block and box characters
     INVOKE SetConsoleTitle, ADDR sTitle
     INVOKE SetConsoleCursorInfo, hCon, ADDR cursorInfo
+    ; also report window resizes, so the frame can be centred again
+    INVOKE GetConsoleMode, hIn, ADDR conMode
+    or   conMode, ENABLE_WINDOW_INPUT
+    INVOKE SetConsoleMode, hIn, conMode
     cmp  booted, 0
     jne  menu
     mov  booted, 1
+    call MakeSkyline
     call Boot
 menu:
     call DrawMenu
     INVOKE FlushConsoleInputBuffer, hIn
 keyLoop:
     call WaitKey
+    test eax, eax
+    jz   menu                               ; resized: redraw everything
     cmp  eax, VK_UP_K
     jne  @F
     dec  sel
-    jns  menu
+    jns  moved
     mov  sel, OPT_COUNT - 1
-    jmp  menu
+    jmp  moved
 @@: cmp  eax, VK_DOWN_K
     jne  @F
     inc  sel
     cmp  sel, OPT_COUNT
-    jb   menu
+    jb   moved
     mov  sel, 0
-    jmp  menu
+moved:
+    call DrawOptions
+    jmp  keyLoop
 @@: cmp  eax, VK_ESCAPE_K
     jne  @F
     mov  sel, OPT_COUNT - 1
@@ -9830,11 +10472,14 @@ keyLoop:
     ja   keyLoop
     mov  sel, eax
 choose:
+    call DrawOptions
     mov  eax, sel
     cmp  eax, 0
     jne  @F
-    INVOKE PutStr, 24, 23, ADDR sLaunch, lightGreen
-    mov  eax, 250
+    INVOKE RepCh, 2, DESC_ROW, &#x27; &#x27;, BOX_W - 4, lightGray
+    INVOKE PutCh, 6, DESC_ROW, 0AFh, lightGreen
+    INVOKE PutStr, 8, DESC_ROW, ADDR sLaunch, lightGreen
+    mov  eax, 300
     call Delay
     mov  eax, 1
     ret

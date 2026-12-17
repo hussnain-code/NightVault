@@ -208,7 +208,11 @@ def documentation():
         ("09_busted.png", "Caught by a guard"),
         ("10_hall_of_fame.png", "Hall of Fame &ndash; QuickSort + binary search, saved with checksum"),
         ("11_how_to_play.png", "How to play")])
-    LAUNCH = html.escape(LAUNCHER_TEXT)
+    LAUNCH = shots([("12_launcher_boot.png", "Console launcher: boot screen with progress bar and subsystem check list (Delay)"),
+        ("13_launcher_menu.png", "Console launcher: menu read with ReadConsoleInput, SYSTEM panel, skyline from RandomRange"),
+        ("14_launcher_levels.png", "Level Inspector: level list with statistics read from the level files"),
+        ("15_launcher_inspector.png", "Level Inspector: map drawn with SetConsoleCursorPosition and checked with a DFS"),
+        ("16_launcher_controls.png", "Console launcher: controls and scoring rules")])
     body = title_page("Project Documentation")
     body += f"""
 <h2>Contents</h2>
@@ -279,9 +283,12 @@ lines (NAME, BRIEF, PAR, DARK, LASER, HACK, GUARD, CAM). New levels can be added
 <b>Random Heist</b> builds a new building every time with recursive backtracking.</p>
 <h3>3.3 Screens and tools</h3>
 <ul>
-<li><b>Console launcher</b> (Irvine32): boot animation, block-letter logo, menu driven by <code>ReadConsoleInput</code>,
-Hall of Fame table, a <b>Level Inspector</b> that prints any level in colour and checks it with a DFS, and the
-controls page.</li>
+<li><b>Console launcher</b> (Irvine32): every page sits in a double-line frame that is centred in the console window
+(<code>GetConsoleScreenBufferInfo</code>) and redrawn when the window is resized. It has a boot screen with a progress
+bar, a block-letter logo with a drop shadow, a menu driven by <code>ReadConsoleInput</code> with a SYSTEM panel (unlocked
+levels, best score) and a night skyline generated with <code>RandomRange</code>, a Hall of Fame table with medal colours,
+a <b>Level Inspector</b> that lists the levels, prints any map in colour and checks it with a DFS, and a controls page.
+Moving the selection only redraws the menu rows, so the screen does not flicker.</li>
 <li><b>Game window</b> (SDL2, 1280&times;720, pixel art at 640&times;360): title screen with a procedurally generated
 night skyline, main menu, level select with unlocks, mission briefing with typewriter text and a blueprint mini-map,
 the game with its HUD, pause menu, hacking screen, BUSTED screen, mission complete screen with animated stars and
@@ -381,8 +388,8 @@ algorithms.</p>
 
 <h2 class="pb">8. Screenshots of every feature</h2>
 {SHOTS}
-<h3>Console launcher (text output)</h3>
-<pre class="code">{LAUNCH}</pre>
+<h3>Console launcher (Irvine32 text mode)</h3>
+{LAUNCH}
 
 <h2 class="pb">9. Testing and results</h2>
 <p>Besides manual play testing, several automated checks were built so that every change could be verified quickly.</p>
@@ -448,26 +455,6 @@ support, and settings stored in a file.</li>
 {requirements_table()}
 """
     return page("NIGHT VAULT - Documentation", body)
-
-
-LAUNCHER_TEXT = r"""
-          #   # ###  ###  #   # #####    #   #  ###  #   # #     #####
-          ##  #  #  #     #   #   #      #   # #   # #   # #       #
-          # # #  #  # ### #####   #      #   # ##### #   # #       #
-          #  ##  #  #   # #   #   #       # #  #   # #   # #       #
-          #   # ###  ###  #   #   #        #   #   #  ###  #####   #
-
-                 a stealth heist written in 32-bit x86 assembly
-
-                         1  PLAY NIGHT VAULT
-                         2  HALL OF FAME
-                         3  LEVEL INSPECTOR (DFS CHECK)
-                         4  CONTROLS
-                         5  EXIT
-
-                         UP/DOWN + ENTER  or press 1-5
-      COAL Lab Project  |  MASM32 + Irvine32 + SDL2  |  Bahria University
-"""
 
 
 def source_listing():

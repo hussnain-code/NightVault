@@ -12,6 +12,7 @@ COAL Lab semester project (CEL324, Computer Organization and Assembly Language L
 | ![Title](docs/screenshots/01_title.png) | ![Briefing](docs/screenshots/04_briefing.png) |
 | ![Alarm](docs/screenshots/06_alarm.png) | ![Hacking](docs/screenshots/07_hacking.png) |
 | ![Mission complete](docs/screenshots/08_mission_complete.png) | ![Hall of fame](docs/screenshots/10_hall_of_fame.png) |
+| ![Console launcher](docs/screenshots/13_launcher_menu.png) | ![Level inspector](docs/screenshots/15_launcher_inspector.png) |
 
 ## Features
 
@@ -23,7 +24,7 @@ COAL Lab semester project (CEL324, Computer Organization and Assembly Language L
 - **4 hand-made levels + Random Heist**: endless buildings generated with **recursive backtracking**.
 - **Scoring**: an FPU score formula, 1–3 stars, and a Hall of Fame sorted with **QuickSort** and ranked with **binary search**. Scores and progress are saved with checksums.
 - **Synthesised sound**: 17 effects and a music loop generated at start-up on the FPU. There are no audio files.
-- **Console launcher** (Irvine32): menu read with `ReadConsoleInput`, a Hall of Fame table, and a **Level Inspector** that prints a level in colour and checks it with a **DFS**.
+- **Console launcher** (Irvine32): a framed, centred text UI with a boot screen, menu read with `ReadConsoleInput`, a Hall of Fame table, and a **Level Inspector** that prints a level in colour and checks it with a **DFS**.
 - **Developer console**: live FPS, game state, AI state of every guard, BFS counter and an event log beside the game window.
 
 Everything is written in assembly: AI, path finding, lighting, sound synthesis, file formats and the UI. SDL2 is only used to open the window, show the pixels and play audio buffers.
