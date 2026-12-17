@@ -1,6 +1,6 @@
 ;==============================================================================
 ; procgen.asm  -  "Random Heist": procedurally generated levels
-; Repo : https://github.com/YOUR-GITHUB-USERNAME/NightVault
+; Repo : https://github.com/hussnain-code/NightVault
 ;
 ; 1. Fill the map with walls.
 ; 2. Recursive backtracking ("depth-first maze"): from a cell, visit the four

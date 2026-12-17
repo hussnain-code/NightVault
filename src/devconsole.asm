@@ -1,6 +1,6 @@
 ;==============================================================================
 ; devconsole.asm  -  live developer console next to the game window
-; Repo : https://github.com/YOUR-GITHUB-USERNAME/NightVault
+; Repo : https://github.com/hussnain-code/NightVault
 ;
 ; While the SDL window runs the game, the text console shows engine
 ; statistics (FPS, state, guard AI states, BFS calls ...) at fixed places

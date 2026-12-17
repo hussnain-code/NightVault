@@ -1,6 +1,6 @@
 ;==============================================================================
 ; engine.asm  -  NIGHT VAULT mini game engine on top of SDL2
-; Repo : https://github.com/YOUR-GITHUB-USERNAME/NightVault
+; Repo : https://github.com/hussnain-code/NightVault
 ;
 ; Responsibilities
 ;   * open the window / renderer (1280x720 window, 640x360 pixel canvas)

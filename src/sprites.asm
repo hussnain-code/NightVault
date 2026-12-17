@@ -1,6 +1,6 @@
 ;==============================================================================
 ; sprites.asm  -  NIGHT VAULT pixel art
-; Repo : https://github.com/YOUR-GITHUB-USERNAME/NightVault
+; Repo : https://github.com/hussnain-code/NightVault
 ;
 ; All game graphics are drawn by us, right here, as 2-D arrays of characters:
 ; every sprite is 16 rows x 16 columns and every character is a colour from

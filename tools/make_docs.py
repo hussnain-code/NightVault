@@ -1,6 +1,7 @@
 """Generate the NIGHT VAULT documents (HTML + PDF via Microsoft Edge headless).
 
-    python tools/make_docs.py            # writes docs/*.html and docs/*.pdf
+    python tools/make_docs.py              # writes docs/*.pdf and links.txt
+    python tools/make_docs.py --keep-html  # also keeps the HTML sources
 
 Edit the STUDENT block below once, then run the script again: the title page,
 the proposal, the source listing and links.txt are all regenerated.
@@ -12,11 +13,11 @@ import html, os, re, subprocess, sys, datetime
 STUDENT = {
     "name": "Muhammad Hussnain Arshad",
     "reg": "01-134251-057",
-    "github_user": "YOUR-GITHUB-USERNAME",
-    "linkedin": "[LINKEDIN POST LINK]",
-    "group": "[GROUP NUMBER]",
-    "class": "BSCS 4A / 4B",
-    "instructor": "[LAB INSTRUCTOR]",
+    "github_user": "hussnain-code",
+    "linkedin": "______________________________ (added after posting)",
+    "group": "________",
+    "class": "BSCS 4 ____",
+    "instructor": "______________________________",
 }
 # ---------------------------------------------------------------------------
 
@@ -547,11 +548,15 @@ def to_pdf(html_name, pdf_name):
     dst = os.path.join(ROOT, "docs", pdf_name)
     if not os.path.exists(EDGE):
         print("  (Edge not found - open the HTML file and print it to PDF)")
-        return
+        return False
+    if os.path.exists(dst):
+        os.remove(dst)
     subprocess.run([EDGE, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
                     f"--print-to-pdf={dst}", "file:///" + src.replace("\\", "/")],
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=180)
-    print(f"  {pdf_name}: {os.path.getsize(dst)//1024} KB" if os.path.exists(dst) else f"  {pdf_name} FAILED")
+    ok = os.path.exists(dst)
+    print(f"  {pdf_name}: {os.path.getsize(dst)//1024} KB" if ok else f"  {pdf_name} FAILED")
+    return ok
 
 
 def main():
@@ -562,7 +567,8 @@ def main():
         with open(os.path.join(docs, name), "w", encoding="utf-8") as f:
             f.write(fn())
         print("wrote", name)
-        to_pdf(name, name.replace(".html", ".pdf"))
+        if to_pdf(name, name.replace(".html", ".pdf")) and "--keep-html" not in sys.argv:
+            os.remove(os.path.join(docs, name))     # the PDF is the deliverable
     with open(os.path.join(ROOT, "links.txt"), "w", encoding="utf-8") as f:
         f.write(f"NIGHT VAULT - COAL Lab Project ({STUDENT['name']}, {STUDENT['reg']})\n")
         f.write(f"GitHub repository : {REPO}\n")

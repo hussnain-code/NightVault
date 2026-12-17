@@ -1,6 +1,6 @@
 ;==============================================================================
 ; pathfind.asm  -  BFS shortest paths for guards + recursive noise flood fill
-; Repo : https://github.com/YOUR-GITHUB-USERNAME/NightVault
+; Repo : https://github.com/hussnain-code/NightVault
 ;
 ; BFS (breadth-first search) with an explicit QUEUE finds the shortest walking
 ; route between two tiles.  The route is rebuilt from the parent array by

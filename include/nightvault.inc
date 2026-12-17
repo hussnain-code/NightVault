@@ -3,7 +3,7 @@
 ; Project : NIGHT VAULT - a stealth heist game in x86 assembly (MASM32)
 ; Course  : CEL324 Computer Organization & Assembly Language Lab
 ;           Bahria University, Islamabad
-; Repo    : https://github.com/YOUR-GITHUB-USERNAME/NightVault
+; Repo    : https://github.com/hussnain-code/NightVault
 ;
 ; Every .asm file starts with   INCLUDE nightvault.inc
 ; It pulls in Irvine32, the SDL2 prototypes, our macros, all constants,

@@ -1,6 +1,6 @@
 ;==============================================================================
 ; light.asm  -  darkness & lighting
-; Repo : https://github.com/YOUR-GITHUB-USERNAME/NightVault
+; Repo : https://github.com/hussnain-code/NightVault
 ;
 ; The building is dark.  For every tile we compute how dark it is (alpha):
 ;   * ambient darkness of the level (DARK in the level file)

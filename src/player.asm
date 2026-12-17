@@ -1,7 +1,7 @@
 ;==============================================================================
 ; player.asm  -  the thief: movement, collisions, doors, pickups, hiding,
 ;                throwing noise makers, footstep noise
-; Repo : https://github.com/YOUR-GITHUB-USERNAME/NightVault
+; Repo : https://github.com/hussnain-code/NightVault
 ;
 ; Controls: WASD / arrows move, SHIFT sneak (silent, slower),
 ;           E interact (locker / terminal), Q throw a noise-maker can

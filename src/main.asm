@@ -1,6 +1,6 @@
 ;==============================================================================
 ; main.asm  -  program entry point of NIGHT VAULT
-; Repo : https://github.com/YOUR-GITHUB-USERNAME/NightVault
+; Repo : https://github.com/hussnain-code/NightVault
 ;
 ;   1. make the folder that contains "levels\" the working directory, so the
 ;      game finds its files no matter where the .exe is started from

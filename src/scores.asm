@@ -1,6 +1,6 @@
 ;==============================================================================
 ; scores.asm  -  high-score table and saved progress (Win32 file I/O)
-; Repo : https://github.com/YOUR-GITHUB-USERNAME/NightVault
+; Repo : https://github.com/hussnain-code/NightVault
 ;
 ;  * data\highscores.dat : "NVHS", count, count x HISCORE, checksum
 ;  * data\progress.dat   : unlocked level count + checksum

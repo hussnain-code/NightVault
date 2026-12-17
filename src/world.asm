@@ -2,7 +2,7 @@
 ; world.asm  -  everything in the level that is not the player or a guard:
 ;               lasers, alarm, pickups on the floor, particles, noise rings,
 ;               the thrown noise-maker can and pop-up messages ("toasts")
-; Repo : https://github.com/YOUR-GITHUB-USERNAME/NightVault
+; Repo : https://github.com/hussnain-code/NightVault
 ;==============================================================================
 INCLUDE nightvault.inc
 

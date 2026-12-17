@@ -1,6 +1,6 @@
 ;==============================================================================
 ; rng.asm  -  random numbers, FPU math and string helpers
-; Repo : https://github.com/YOUR-GITHUB-USERNAME/NightVault
+; Repo : https://github.com/hussnain-code/NightVault
 ;
 ;  * Our own Linear Congruential Generator (LCG):
 ;        seed = seed * 1103515245 + 12345      (mod 2^32)

@@ -1,4 +1,4 @@
-# build output
+# build output (build.bat / Visual Studio)
 build/
 Debug/
 Release/
@@ -6,18 +6,21 @@ Release/
 *.ilk
 *.pdb
 *.exe
-!bin/*.dll
 .vs/
 *.user
-# downloaded SDK packages (only the needed .lib/.dll are kept in lib/ and bin/)
-third_party/
+# the ready-to-run game and its DLLs are kept, so it can be played without building
+!bin/NightVault.exe
+!bin/*.dll
+
 # runtime files written by the game
 /screenshots/
 /bin/screenshots/
-data/highscores.dat
-data/progress.dat
+data/
 autoshot*.bmp
 trace.log
 crash.log
 build.log
+
+# generated HTML (run tools/make_docs.py --keep-html to keep it)
+docs/*.html
 __pycache__/

@@ -83,8 +83,8 @@ The full requirement-by-requirement table is in Appendix A of [docs/NightVault_D
 
 ## Credits
 
-- Code, pixel art, levels and sound design: the author.
+- Code, pixel art, levels and sound design: **Muhammad Hussnain Arshad** (01-134251-057), BSCS, Bahria University Islamabad.
 - [SDL2](https://libsdl.org) and SDL2_mixer are used under the zlib licence (see `lib/LICENSE-*.txt`).
 - Irvine32 library from Kip R. Irvine, *Assembly Language for x86 Processors*.
 
-Repository: https://github.com/YOUR-GITHUB-USERNAME/NightVault
+Repository: https://github.com/hussnain-code/NightVault

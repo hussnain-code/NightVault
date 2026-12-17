@@ -1,6 +1,6 @@
 ;==============================================================================
 ; guards.asm  -  guard AI, vision cones and security cameras
-; Repo : https://github.com/YOUR-GITHUB-USERNAME/NightVault
+; Repo : https://github.com/hussnain-code/NightVault
 ;
 ; Every guard runs a small state machine:
 ;

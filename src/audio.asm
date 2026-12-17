@@ -1,6 +1,6 @@
 ;==============================================================================
 ; audio.asm  -  NIGHT VAULT sound: a tiny synthesizer written with the FPU
-; Repo : https://github.com/YOUR-GITHUB-USERNAME/NightVault
+; Repo : https://github.com/hussnain-code/NightVault
 ;
 ; There are no sound files.  Every effect and the background music loop are
 ; generated at start-up, one sample at a time, with the x87 FPU:

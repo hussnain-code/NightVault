@@ -1,6 +1,6 @@
 ;==============================================================================
 ; font.asm  -  NIGHT VAULT bitmap font (our own 5x7 pixel font)
-; Repo : https://github.com/YOUR-GITHUB-USERNAME/NightVault
+; Repo : https://github.com/hussnain-code/NightVault
 ;
 ; Every glyph is a 2-D array of characters: 7 rows x 5 columns, '#' = pixel.
 ; Font_Build walks the table with LODSB and paints a 408x8 white texture.

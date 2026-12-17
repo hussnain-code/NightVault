@@ -1,6 +1,6 @@
 ;==============================================================================
 ; ui.asm  -  every screen of the game that is not the level itself
-; Repo : https://github.com/YOUR-GITHUB-USERNAME/NightVault
+; Repo : https://github.com/hussnain-code/NightVault
 ;
 ;   title screen (procedural night skyline), main menu, level select,
 ;   mission briefing (typewriter text + blueprint mini-map), pause,

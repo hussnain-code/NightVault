@@ -1,6 +1,6 @@
 ;==============================================================================
 ; launcher.asm  -  text-mode launcher that runs before the game window opens
-; Repo : https://github.com/YOUR-GITHUB-USERNAME/NightVault
+; Repo : https://github.com/hussnain-code/NightVault
 ;
 ; Pure Irvine32 / Win32 console code:
 ;   * every page sits in an 84 x 28 double-line frame that is centred in the

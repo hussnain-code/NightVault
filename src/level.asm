@@ -1,6 +1,6 @@
 ;==============================================================================
 ; level.asm  -  level files, the tile map and level validation (DFS)
-; Repo : https://github.com/YOUR-GITHUB-USERNAME/NightVault
+; Repo : https://github.com/hussnain-code/NightVault
 ;
 ; Level file (levels\levelN.txt) = 20 lines x 40 characters of map followed by
 ; keyword lines:

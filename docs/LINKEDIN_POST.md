@@ -37,7 +37,7 @@ You play a thief who breaks into four buildings at night. You sneak past guards 
 
 About 10,000 lines of assembly, 19 modules, 4 levels plus endless random ones.
 
-🔗 GitHub: https://github.com/YOUR-GITHUB-USERNAME/NightVault
+🔗 GitHub: https://github.com/hussnain-code/NightVault
 
 What surprised me most: once you write BFS with nothing but registers and a WORD array as the queue, you never forget how it works. 😄
 

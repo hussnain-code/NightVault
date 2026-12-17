@@ -2,7 +2,7 @@
 ; sdl2.inc  -  Hand-written MASM prototypes/constants for the parts of SDL2 and
 ;              SDL2_mixer that NIGHT VAULT uses.
 ; Project : NIGHT VAULT - a stealth heist game in x86 assembly (MASM32)
-; Repo    : https://github.com/YOUR-GITHUB-USERNAME/NightVault
+; Repo    : https://github.com/hussnain-code/NightVault
 ;
 ; SDL is written in C and uses the C calling convention (__cdecl): the caller
 ; pushes arguments right-to-left and the caller cleans the stack.  Declaring a

@@ -1,6 +1,6 @@
 ;==============================================================================
 ; hack.asm  -  BIT-LOCK : the vault hacking mini-game
-; Repo : https://github.com/YOUR-GITHUB-USERNAME/NightVault
+; Repo : https://github.com/hussnain-code/NightVault
 ;
 ; The vault terminal shows 1..4 eight-bit registers.  Each register holds the
 ; right key pattern, but rotated.  The player rotates the selected register
