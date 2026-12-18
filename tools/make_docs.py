@@ -149,7 +149,7 @@ def title_page(doc_title):
 <tr><th>GitHub username</th><td>{s['github_user']}</td></tr>
 <tr><th>Class</th><td>{s['class']}{(' &middot; Group ' + s['group']) if s['group'] else ''}</td></tr>
 <tr><th>Lab instructor</th><td>{s['instructor']}</td></tr>
-<tr><th>Repository</th><td>{REPO}</td></tr>
+<tr><th>Repository</th><td>{REPO}</td></tr>{('<tr><th>LinkedIn post</th><td>' + s['linkedin'] + '</td></tr>') if s['linkedin'] else ''}
 </table>
 <div class="small">Environment: Visual Studio, MASM (ml.exe, 32-bit), Irvine32, SDL2 2.32 + SDL2_mixer 2.8</div>
 </div>"""
