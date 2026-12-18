@@ -14,7 +14,7 @@ STUDENT = {
     "name": "Muhammad Hussnain Arshad",
     "reg": "01-134251-057",
     "github_user": "hussnain-code",
-    "linkedin": "",      # optional: post link, shown only when filled in
+    "linkedin": "https://lnkd.in/p/dn7Mv_z2",
     "group": "",         # optional: group number, shown only when filled in
     "class": "BSCS 4B",
     "instructor": "Zarqa Abid",
@@ -222,7 +222,7 @@ def documentation():
 <li>Design: modules, procedures and algorithms</li><li>Flow diagram of the program</li>
 <li>Data structures and registers</li><li>Source code with comments (key procedures; full listing in the appendix)</li>
 <li>Screenshots of every feature</li><li>Testing and results</li><li>Division of work</li>
-<li>Limitations and future work</li><li>GitHub link and references</li>
+<li>Limitations and future work</li><li>GitHub and LinkedIn links, references</li>
 </ol>
 <p>Appendix A: coverage of the mandatory requirements. Appendix B: complete source listing (separate PDF,
 <i>NightVault_Source_Listing.pdf</i>).</p>

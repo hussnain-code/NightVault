@@ -87,4 +87,5 @@ The full requirement-by-requirement table is in Appendix A of [docs/NightVault_D
 - [SDL2](https://libsdl.org) and SDL2_mixer are used under the zlib licence (see `lib/LICENSE-*.txt`).
 - Irvine32 library from Kip R. Irvine, *Assembly Language for x86 Processors*.
 
-Repository: https://github.com/hussnain-code/NightVault
+Repository: https://github.com/hussnain-code/NightVault  
+LinkedIn post: https://lnkd.in/p/dn7Mv_z2
